@@ -39,6 +39,7 @@ require_once __DIR__ . '/../../class/sheet.class.php';
 require_once __DIR__ . '/../../class/question.class.php';
 require_once __DIR__ . '/../../class/questiongroup.class.php';
 require_once __DIR__ . '/../../lib/digiquali_sheet.lib.php';
+require_once __DIR__ . '/../../lib/digiquali_linked_object.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $user;
@@ -558,7 +559,11 @@ if (empty($reshook)) {
 $title    = $langs->trans('Sheet');
 $help_url = 'FR:Module_DigiQuali';
 
-$objectsMetadata = saturne_get_objects_metadata();
+// Legacy aliases ('contrat' for 'contract') left out : the object would be offered twice (Evarisk/Saturne#1201)
+$allObjectsMetadata = saturne_get_objects_metadata();
+$objectsMetadata    = array_filter($allObjectsMetadata, function ($objectMetadata) {
+	return empty($objectMetadata['alias_of']);
+});
 
 saturne_header(1,'', $title, $help_url);
 
@@ -819,7 +824,8 @@ if (($id || $ref) && $action == 'edit') {
     // Linked elements
     print '<tr class="liste_titre"><td colspan="2"><b>' . $langs->trans('ControlledObjectsTitle') . '</b></td></tr>';
 
-	$elementLinked = json_decode($object->element_linked ?? '{}') ?? new stdClass();
+	// A sheet still saved under a legacy alias is read as the entry it duplicates
+	$elementLinked = (object) digiquali_merge_linked_object_aliases((array) (json_decode($object->element_linked ?? '{}', true) ?? []), $allObjectsMetadata);
 
 	if (getDolGlobalInt('DIGIQUALI_SHEET_LINKED_OBJECT_SELECT2')) {
 		// Compact dropdown (select2) rendering, opt-in via admin config
@@ -1063,7 +1069,8 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 	// Linked elements
 	print '<tr class="liste_titre"><td colspan="2"><b>' . $langs->trans('ControlledObjectsTitle') . '</b></td></tr>';
 
-	$elementLinked = json_decode($object->element_linked ?? '{}') ?? new stdClass();
+	// A sheet still saved under a legacy alias is read as the entry it duplicates
+	$elementLinked = (object) digiquali_merge_linked_object_aliases((array) (json_decode($object->element_linked ?? '{}', true) ?? []), $allObjectsMetadata);
 
 	//FK Element
 	foreach ($objectsMetadata as $key => $element) {
