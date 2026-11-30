@@ -1088,6 +1088,13 @@ class modDigiQuali extends DolibarrModules
 
         require_once __DIR__ . '/../../lib/digiquali_linked_object.lib.php';
 
+        // The contract was offered twice, under its legacy alias too : its constant and the sheets saved under it move to
+        // the entry it duplicates (Evarisk/Saturne#1201), before the links are aligned below
+        if (digiquali_run_linked_object_alias_backward() < 0) {
+            $this->error = $this->db->lasterror();
+            return -1;
+        }
+
         // Constants must be written before _init(), which inserts the tabs the constructor computed.
         if (getDolGlobalInt('DIGIQUALI_LINKED_OBJECT_BACKWARD') == 0) {
             digiquali_run_linked_object_backward();
