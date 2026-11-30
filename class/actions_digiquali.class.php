@@ -1530,8 +1530,14 @@ class ActionsDigiquali
                 if ($parameters['key'] == 'average_percentage_questions') {
                     $out[$parameters['key']] = round($mean, 2) . ' %';
                 } elseif ($parameters['key'] == 'verdict_object') {
-                    $isCorrect = $object->isCorrect();
-                    $out[$parameters['key']] = '<span class="wpeo-button button-' . ($isCorrect ? 'green' : 'red') . ' badge-status' . '">' . ($isCorrect ? $langs->transnoentities('OK') : $langs->transnoentities('KO')) . '</span>';
+                    // A survey nobody answered yet is not failed: N/A, not KO (same computation as Survey::isCorrect())
+                    [$numberOfAnsweredQuestions, , $correctPoints, $totalPoints, $atLeastOneIncorrectSubGroup] = $object->calculatePoints();
+                    if (empty($numberOfAnsweredQuestions)) {
+                        $out[$parameters['key']] = '<span class="wpeo-button button-grey badge-status">' . $langs->transnoentities('NotApplicable') . '</span>';
+                    } else {
+                        $isCorrect = !$atLeastOneIncorrectSubGroup && $object->isCorrectFromPoints($correctPoints, $totalPoints);
+                        $out[$parameters['key']] = '<span class="wpeo-button button-' . ($isCorrect ? 'green' : 'red') . ' badge-status' . '">' . ($isCorrect ? $langs->transnoentities('OK') : $langs->transnoentities('KO')) . '</span>';
+                    }
                 }
             }
 
