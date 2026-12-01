@@ -95,9 +95,9 @@ if (empty($action) && empty($id) && empty($ref)) $action = 'view';
 // Load object
 include DOL_DOCUMENT_ROOT.'/core/actions_fetchobject.inc.php'; // Must be include, not include_once.
 
-$permissiontoread   = $user->rights->digiquali->questiongroup->read;
-$permissiontoadd    = $user->rights->digiquali->questiongroup->write; // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
-$permissiontodelete = $user->rights->digiquali->questiongroup->delete || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
+$permissiontoread   = $user->hasRight('digiquali', 'questiongroup', 'read');
+$permissiontoadd    = $user->hasRight('digiquali', 'questiongroup', 'write'); // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
+$permissiontodelete = $user->hasRight('digiquali', 'questiongroup', 'delete') || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
 
 // Security check - Protection if external user
 saturne_check_access($permissiontoread, $object);

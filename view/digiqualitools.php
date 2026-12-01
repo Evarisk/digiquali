@@ -73,11 +73,11 @@ $objErr = static function ($object): string {
 };
 
 // Security check
-$permissionToReadQuestions   = $user->rights->digiquali->question->read;
-$permissionToReadSheets      = $user->rights->digiquali->question->read;
+$permissionToReadQuestions   = $user->hasRight('digiquali', 'question', 'read');
+$permissionToReadSheets      = $user->hasRight('digiquali', 'sheet', 'read');
 $permissionToRead            = $permissionToReadQuestions && $permissionToReadSheets;
-$permissionToImportQuestions = $user->rights->digiquali->question->write;
-$permissionToImportSheets    = $user->rights->digiquali->sheet->write;
+$permissionToImportQuestions = $user->hasRight('digiquali', 'question', 'write');
+$permissionToImportSheets    = $user->hasRight('digiquali', 'sheet', 'write');
 $permissionToWrite           = $permissionToImportQuestions && $permissionToImportSheets;
 
 saturne_check_access($permissionToRead);

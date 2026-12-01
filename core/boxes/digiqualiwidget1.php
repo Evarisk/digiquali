@@ -99,7 +99,7 @@ class digiqualiwidget1 extends ModeleBoxes
 		$this->param = $param;
 
 		$this->enabled = 1;         								 // Condition when module is enabled or not
-		$this->hidden = ! ($user->rights->digiquali->control->read);   // Condition when module is visible by user (test on permission)
+		$this->hidden = ! ($user->hasRight('digiquali', 'control', 'read'));   // Condition when module is visible by user (test on permission)
 	}
 
 	/**

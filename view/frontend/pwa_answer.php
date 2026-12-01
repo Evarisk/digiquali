@@ -76,8 +76,8 @@ $hookmanager->initHooks(['pwaanswer', $objectType . 'card']);
 
 $object->fetch($id);
 
-$permissionToRead  = $user->rights->digiquali->$objectType->read;
-$permissionToWrite = $user->rights->digiquali->$objectType->write;
+$permissionToRead  = $user->hasRight('digiquali', $objectType, 'read');
+$permissionToWrite = $user->hasRight('digiquali', $objectType, 'write');
 
 if (empty($permissionToRead)) {
     accessforbidden();
