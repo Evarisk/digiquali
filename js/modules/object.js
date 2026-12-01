@@ -237,10 +237,49 @@ window.digiquali.object.updateButtonsStatus = function() {
 };
 
 /**
+ * Notices of the answer saves still on screen, by type
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @type {Object}
+ */
+window.digiquali.object.saveNotices = window.digiquali.object.saveNotices || {};
+
+/**
+ * Show the notice of an answer save, one of each type at a time
+ *
+ * jNotify takes its notices away one after the other, one every three to four seconds : answering question after
+ * question stacked them faster than they went, up to a column of notices that did not seem to leave anymore. A new
+ * notice of a type is only shown once the previous one of that type is fading out
+ *
+ * @since   23.6.0
+ * @version 23.6.0
+ *
+ * @param  {string} message Notice text
+ * @param  {string} type    jNotify type : success or error
+ * @return {void}
+ */
+window.digiquali.object.notifySave = function(message, type) {
+  if (window.digiquali.object.saveNotices[type]) {
+    return;
+  }
+
+  // Options as an object : jNotify only reads its second argument, the options given after the type were dropped
+  window.digiquali.object.saveNotices[type] = $.jnotify(message, {
+    type: type,
+    delay: 1500,
+    beforeRemove: function() {
+      window.digiquali.object.saveNotices[type] = null;
+    }
+  });
+};
+
+/**
  * Save answer after click event
  *
  * @since   1.9.0
- * @version 1.11.0
+ * @version 23.6.0
  *
  * @param  {int}    questionId Question ID
  * @param  {string} answer     Answer value
@@ -307,10 +346,10 @@ window.digiquali.object.saveAnswer = function(questionId, answer, comment) {
             $commentArea.removeClass('show-comment-unsaved-message');
             $commentArea.next('p').remove();
         }
-        $.jnotify('Sauvegarde réussie', 'success', false, {autoHide: true, clickOverlay: false, minWidth: 250, TimeShown: 1500, ShowTimeEffect: 150, HideTimeEffect: 150, LongTrip: 20, HorizontalPosition: 'right', VerticalPosition: 'top', ShowOverlay: false, ColorOverlay: '#000', OpacityOverlay: 0.3});
+        window.digiquali.object.notifySave('Sauvegarde réussie', 'success');
       },
       error: function() {
-        $.jnotify('Erreur de sauvegarde', 'error', false, {autoHide: true, clickOverlay: false, minWidth: 250, TimeShown: 1500, ShowTimeEffect: 150, HideTimeEffect: 150, LongTrip: 20, HorizontalPosition: 'right', VerticalPosition: 'top', ShowOverlay: false, ColorOverlay: '#000', OpacityOverlay: 0.3});
+        window.digiquali.object.notifySave('Erreur de sauvegarde', 'error');
       }
     });
   }, 1000);
