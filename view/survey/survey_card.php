@@ -109,9 +109,9 @@ $objectsMetadata = saturne_get_objects_metadata();
 $upload_dir = $conf->digiquali->multidir_output[$object->entity ?? $conf->entity];
 
 // Security check - Protection if external user
-$permissionToRead   = $user->rights->digiquali->survey->read;
-$permissiontoadd    = $user->rights->digiquali->survey->write;
-$permissiontodelete = $user->rights->digiquali->survey->delete || ($permissiontoadd && isset($object->status) && $object->status == Survey::STATUS_DRAFT);
+$permissionToRead   = $user->hasRight('digiquali', 'survey', 'read');
+$permissiontoadd    = $user->hasRight('digiquali', 'survey', 'write');
+$permissiontodelete = $user->hasRight('digiquali', 'survey', 'delete') || ($permissiontoadd && isset($object->status) && $object->status == Survey::STATUS_DRAFT);
 saturne_check_access($permissionToRead);
 
 // A collect session closes by itself once its planned closing date is past (see lib/digiquali_survey.lib.php)

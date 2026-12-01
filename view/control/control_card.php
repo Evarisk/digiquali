@@ -134,10 +134,10 @@ if (!empty($object->projectid)) {
 
 $objectsMetadata = saturne_get_objects_metadata();
 
-$permissiontoread       = $user->rights->digiquali->control->read;
-$permissiontoadd        = $user->rights->digiquali->control->write; // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
-$permissiontodelete     = $user->rights->digiquali->control->delete || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
-$permissiontosetverdict = $user->rights->digiquali->control->setverdict;
+$permissiontoread       = $user->hasRight('digiquali', 'control', 'read');
+$permissiontoadd        = $user->hasRight('digiquali', 'control', 'write'); // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
+$permissiontodelete     = $user->hasRight('digiquali', 'control', 'delete') || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
+$permissiontosetverdict = $user->hasRight('digiquali', 'control', 'setverdict');
 
 // Permissions for tasks management, the corrective actions being project tasks. A control whose content
 // is read-only keeps its action plan visible but no longer editable, unless the setting reopens it
