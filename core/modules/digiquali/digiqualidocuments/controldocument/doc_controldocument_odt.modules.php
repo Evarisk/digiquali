@@ -323,12 +323,9 @@ class doc_controldocument_odt extends SaturneDocumentModel
             if ($foundTagForLines) {
                 if (is_array($photoArray) && !empty($photoArray)) {
                     foreach ($photoArray as $photoPath => $answerRef) {
-                        // Check the non-existence of the thumb file to delete from photopath to avoid problem during re generation of thumb
-                        if (!file_exists($photoPath)) {
-                            unset($photoPath); // We remove it from the list if in reality it does not exist
-                        }
+                        // A thumb that does not exist yet is left empty : the next loop makes it from the original file
                         $ref[]    = $answerRef;
-                        $photos[] = $photoPath;
+                        $photos[] = file_exists($photoPath) ? $photoPath : '';
                     }
                     $key = 0;
                     foreach ($listFiles as $listFile) {
@@ -339,7 +336,7 @@ class doc_controldocument_odt extends SaturneDocumentModel
                             }
                             $fileInfo               = preg_split('/thumbs\//', $photos[$key]);
                             $name                   = end($fileInfo);
-                            $tmpArray['answer_ref'] = !empty($ref[$key]) ? $outputLangs->trans('Ref') . ' : ' . $ref[$key] : $langs('NonApplicable');
+                            $tmpArray['answer_ref'] = !empty($ref[$key]) ? $outputLangs->trans('Ref') . ' : ' . $ref[$key] : $outputLangs->trans('NonApplicable');
                             $tmpArray['media_name'] = $name;
                             $tmpArray['photo']      = $photos[$key];
                             $this->setTmpArrayVars($tmpArray, $listLines, $outputLangs);
