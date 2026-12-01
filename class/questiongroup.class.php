@@ -24,6 +24,9 @@
 // Load Saturne libraries.
 dol_include_once('/saturne/class/saturneobject.class.php');
 
+// Load DigiQuali libraries
+require_once __DIR__ . '/sheet.class.php';
+
 /**
  * Class for QuestionGroup.
  */
@@ -221,6 +224,10 @@ class QuestionGroup extends SaturneObject
         if ($result > 0) {
             if (GETPOST('parent_group_id') > 0) {
                 $this->add_object_linked('digiquali_questiongroup', GETPOST('parent_group_id'));
+
+                // A link without position is listed first : the new group goes after the last child of its parent
+                $sheet = new Sheet($this->db);
+                $sheet->updateQuestionsAndGroupsPosition([], [], true, GETPOSTINT('parent_group_id'), 'digiquali_questiongroup');
             } else if (GETPOST('sheet_id') > 0) {
                 $sheet = new Sheet($this->db);
                 $sheet->fetch(GETPOSTINT('sheet_id'));
@@ -554,6 +561,11 @@ class QuestionGroup extends SaturneObject
         $question = new Question($this->db);
         $question->fetch($questionId);
         $question->add_object_linked('digiquali_questiongroup', $this->id);
+
+        // A link without position is listed first : the question goes after the last child of the group
+        $sheet = new Sheet($this->db);
+        $sheet->updateQuestionsAndGroupsPosition([], [], true, $this->id, 'digiquali_questiongroup');
+
         $this->call_trigger('QUESTIONGROUP_ADDQUESTION', $user);
     }
 
