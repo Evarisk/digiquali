@@ -703,9 +703,9 @@ class Sheet extends SaturneObject
         for ($position = 0; $position < count($questionIds); $position++) {
             $sql  = 'UPDATE '. MAIN_DB_PREFIX . 'element_element';
             $sql .= ' SET position = ' . $position;
-            $sql .= ' WHERE fk_source = ' . $this->id;
+            $sql .= ' WHERE fk_source = ' . ((int) $this->id);
             $sql .= ' AND sourcetype = \'digiquali_sheet\'';
-            $sql .= ' AND fk_target = ' . $questionIds[$position];
+            $sql .= ' AND fk_target = ' . ((int) $questionIds[$position]);
             $sql .= ' AND targettype = \'digiquali_question\'';
             $res  = $this->db->query($sql);
 
@@ -777,10 +777,10 @@ class Sheet extends SaturneObject
         if (!empty($questionIds)) {
             foreach($questionIds as $position => $questionId) {
                 $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-                $sql .= ' SET position = ' . $position;
-                $sql .= ' WHERE fk_source = ' . $this->id;
+                $sql .= ' SET position = ' . ((int) $position);
+                $sql .= ' WHERE fk_source = ' . ((int) $this->id);
                 $sql .= ' AND sourcetype = "digiquali_sheet"';
-                $sql .= ' AND fk_target = ' . $questionId;
+                $sql .= ' AND fk_target = ' . ((int) $questionId);
                 $sql .= ' AND targettype = "digiquali_question"';
 
                 $res = $this->db->query($sql);
@@ -794,10 +794,10 @@ class Sheet extends SaturneObject
         if (!empty($questionGroupIds)) {
             foreach($questionGroupIds as $position => $questionGroupId) {
                 $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-                $sql .= ' SET position = ' . $position;
-                $sql .= ' WHERE fk_source = ' . $this->id;
+                $sql .= ' SET position = ' . ((int) $position);
+                $sql .= ' WHERE fk_source = ' . ((int) $this->id);
                 $sql .= ' AND sourcetype = "digiquali_sheet"';
-                $sql .= ' AND fk_target = ' . $questionGroupId;
+                $sql .= ' AND fk_target = ' . ((int) $questionGroupId);
                 $sql .= ' AND targettype = "digiquali_questiongroup"';
 
                 $res = $this->db->query($sql);
