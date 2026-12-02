@@ -104,13 +104,19 @@ class InterfaceDigiQualiTriggers extends DolibarrTriggers
             $actionComm->note_private = $object->getTriggerDescription();
         }
 
+        // Processes and sub-processes are both DigiQualiElement objects: the event names the element type, not the class
+        if ($object->element === 'digiqualielement' && !empty($object->element_type)) {
+            $actionComm->label = $langs->transnoentities('Object' . $triggerType . 'Trigger', $langs->transnoentities(dol_ucfirst($object->element_type)), $object->ref);
+        }
+
         $objects = [
             'QUESTION',
             'SHEET',
             'CONTROL',
             'SURVEY',
             'QUESTIONGROUP',
-            'ACTIVITY'
+            'ACTIVITY',
+            'DIGIQUALIELEMENT'
         ];
 
         $triggerTypes = [
