@@ -474,6 +474,9 @@ if ($action == 'create') {
         $object->fields['projectid']['type']           = 'integer:Project:projet/class/project.class.php';
         $object->fields['projectid']['label']          = img_picto('', 'fontawesome_fa-project-diagram_fas_#6c6aa8_2em', 'class="pictofixedwidth"');
         $object->fields['projectid']['picto']          = '';
+    } else {
+        // The project of the control holds its action plan: not to be mistaken for a project controlled, chosen below
+        $object->fields['projectid']['label'] = 'ControlActionPlanProject';
     }
 
     // Common attributes
@@ -536,7 +539,8 @@ if ($action == 'create') {
                 }
                 $objectArray = digiquali_get_controllable_object_options($objectType, $objectMetadata, $objectFilter);
 
-                print '<tr><td class="titlefieldcreate">' . ($source != 'pwa' ? $langs->transnoentities($objectMetadata['langs']) : img_picto('', $objectMetadata['picto'], 'class="pictofixedwidth fa-3x"')) . '</td><td>';
+                // Objects controlled, set apart from the project of the action plan above
+                print '<tr><td class="titlefieldcreate">' . ($source != 'pwa' ? $langs->transnoentities($objectMetadata['langs']) . ' <span class="opacitymedium">(' . dol_strtolower($langs->transnoentities('ControlledObject')) . ')</span>' : img_picto('', $objectMetadata['picto'], 'class="pictofixedwidth fa-3x"')) . '</td><td>';
                 print($source != 'pwa' ? img_picto('', $objectMetadata['picto'], 'class="pictofixedwidth"') : '');
                 print $form->selectArray($objectPostName, $objectArray, $objectPost, $langs->trans('Select') . ' ' . strtolower($langs->trans($objectMetadata['langs'])), 0, 0, '', 0, 0, dol_strlen(GETPOST('fromtype')) > 0 && GETPOST('fromtype') != $objectMetadata['link_name'], '', 'maxwidth500 widthcentpercentminusxx');
                 if ($source != 'pwa') {
