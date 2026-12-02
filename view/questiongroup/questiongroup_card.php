@@ -139,11 +139,11 @@ if (empty($reshook)) {
 
 	if ($action == 'moveLine' && $permissiontoadd) {
 		$idsArray = json_decode(file_get_contents('php://input'), true);
-		if (is_array($idsArray['order']) && !empty($idsArray['order'])) {
-			$ids = array_values($idsArray['order']);
-			$reIndexedIds = array_combine(range(1, count($ids)), array_values($ids));
+		if (is_array($idsArray) && !empty($idsArray['order']) && is_array($idsArray['order'])) {
+			$ids          = array_map('intval', array_values($idsArray['order']));
+			$reIndexedIds = array_combine(range(1, count($ids)), $ids);
+			$object->updateQuestionsPositions($reIndexedIds);
 		}
-		$object->updateQuestionsPositions($reIndexedIds);
 	}
 
     if ($action == 'removeQuestion' && $permissiontoadd) {

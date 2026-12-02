@@ -593,15 +593,22 @@ class QuestionGroup extends SaturneObject
 
     /**
      * Move questions
+     *
+     * @param  array $questionIds Question ids by position in the group
+     * @return void
      */
     public function updateQuestionsPositions(array $questionIds)
     {
+        $error = 0;
+
+        $this->db->begin();
+
         foreach ($questionIds as $position => $questionId) {
             $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-            $sql .= ' SET position =' . $position;
-            $sql .= ' WHERE fk_source = ' . $this->id;
+            $sql .= ' SET position = ' . ((int) $position);
+            $sql .= ' WHERE fk_source = ' . ((int) $this->id);
             $sql .= ' AND sourcetype = \'digiquali_questiongroup\'';
-            $sql .= ' AND fk_target = ' .  $questionId;
+            $sql .= ' AND fk_target = ' . ((int) $questionId);
             $sql .= ' AND targettype = \'digiquali_question\'';
             $res = $this->db->query($sql);
 
@@ -618,15 +625,22 @@ class QuestionGroup extends SaturneObject
 
     /**
      * Move Groups
+     *
+     * @param  array $questionGroupIds Question group ids by position in the group
+     * @return void
      */
     public function updateQuestionGroupsPositions(array $questionGroupIds)
     {
+        $error = 0;
+
+        $this->db->begin();
+
         foreach ($questionGroupIds as $position => $questionGroupId) {
             $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-            $sql .= ' SET position = ' . $position;
-            $sql .= ' WHERE fk_source = ' . $this->id;
+            $sql .= ' SET position = ' . ((int) $position);
+            $sql .= ' WHERE fk_source = ' . ((int) $this->id);
             $sql .= ' AND sourcetype = \'digiquali_questiongroup\'';
-            $sql .= ' AND fk_target = ' . $questionGroupId;
+            $sql .= ' AND fk_target = ' . ((int) $questionGroupId);
             $sql .= ' AND targettype = \'digiquali_questiongroup\'';
             $res = $this->db->query($sql);
 
