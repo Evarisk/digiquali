@@ -889,6 +889,41 @@ class Question extends SaturneObject
 	}
 
 	/**
+	 * Label of the type of the question, followed for a Percentage or Range question by the bounds of a correct answer
+	 * set on its card: the question list of a sheet shows them without opening each question
+	 *
+	 * @return string HTML
+	 */
+	public function getTypeLabelWithBounds(): string
+	{
+		global $langs;
+
+		$out = $langs->transnoentities($this->type);
+		if (!$this->canHaveBounds()) {
+			return $out;
+		}
+
+		['min' => $boundMin, 'max' => $boundMax] = $this->getAnswerBounds();
+		if ($boundMin === null && $boundMax === null) {
+			return $out;
+		}
+
+		$boundUnit   = $this->type == self::TYPE_PERCENTAGE ? ' %' : '';
+		$formatBound = function (float $bound) use ($langs, $boundUnit): string {
+			return str_replace('.', $langs->transnoentitiesnoconv('SeparatorDecimal'), (string) price2num($bound)) . $boundUnit;
+		};
+		if ($boundMin !== null && $boundMax !== null) {
+			$boundsLabel = $langs->transnoentities('AnswerCorrectBetween', $formatBound($boundMin), $formatBound($boundMax));
+		} elseif ($boundMin !== null) {
+			$boundsLabel = $langs->transnoentities('AnswerCorrectFrom', $formatBound($boundMin));
+		} else {
+			$boundsLabel = $langs->transnoentities('AnswerCorrectUpTo', $formatBound($boundMax));
+		}
+
+		return $out . '<br><span class="opacitymedium small">' . dol_escape_htmltag($boundsLabel) . '</span>';
+	}
+
+	/**
 	 * To know if the question can have bounds or not, depending its type
 	 *
 	 * @return bool
