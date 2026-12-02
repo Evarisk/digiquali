@@ -611,6 +611,7 @@ NextControlOverdueSince                        = Overdue by %s days
 ChooseControlSheet                             = Choose a template
 NoControlSheetAvailable                        = No control template available
 ControlledObject                               = Controlled object
+ControlActionPlanProject                       = Project (action plan of the control)
 StartControl                                   = Start the control
 LockControlDate                                = Locking this control dated &emsp;&emsp;&emsp;: <b> %s </b> <br> will set the next control date to: <b> %s </b> <br> deadline &ensp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;: <b> %s </b>
 NextControlDateBeforeControlDate               = The next control date (%s) is before the control date (%s): check the input.
