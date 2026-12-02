@@ -230,8 +230,8 @@ class Activity extends SaturneObject
      *
      * An activity without a score is left out of its average, instead of counting as 0 %
      *
-     * @param  Activity[] $activities Activities of one process
-     * @return array                  ['score' => ?float, 'target_score' => ?float], null when no activity has this score
+     * @param  SaturneObject[] $activities Activities of one process, as fetchAll() returns them
+     * @return array                       ['score' => ?float, 'target_score' => ?float], null when no activity has this score
      */
     public static function getAverageScores(array $activities): array
     {
