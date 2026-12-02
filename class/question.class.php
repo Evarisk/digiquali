@@ -707,20 +707,22 @@ class Question extends SaturneObject
 	}
 
 	/**
-	 *	Update questions position in sheet
+	 * Update the positions of the answers of the question
 	 *
-	 *	@param	array	$idsArray			Array containing position and ids of questions in sheet
+	 * @param  array $idsArray Answer ids by position
+	 * @return void
 	 */
 	public function updateAnswersPosition($idsArray)
 	{
 		$error = 0;
+
 		$this->db->begin();
 
 		foreach ($idsArray as $position => $answerId) {
 			$sql = 'UPDATE '. MAIN_DB_PREFIX . 'digiquali_answer';
-			$sql .= ' SET position =' . $position;
-			$sql .= ' WHERE fk_question = ' . $this->id;
-			$sql .= ' AND rowid =' . $answerId;
+			$sql .= ' SET position = ' . ((int) $position);
+			$sql .= ' WHERE fk_question = ' . ((int) $this->id);
+			$sql .= ' AND rowid = ' . ((int) $answerId);
 			$res = $this->db->query($sql);
 
 			if (!$res) {
