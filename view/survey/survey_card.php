@@ -788,7 +788,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             // reopened by the buttons of the session, further on
             if (!$isSession) {
                 // Save question answer
-                $displayButton = $onPhone ? '<i class="fas fa-save fa-2x"></i>' : '<i class="fas fa-save"></i>' . ' ' . $langs->trans('Save');
+                $displayButton = $onPhone ? '<i class="fas fa-save fa-2x"></i>' : '<i class="fas fa-save"></i><span class="hideonsmartphone"> ' . $langs->trans('Save') . '</span>';
                 if ($object->status == Survey::STATUS_DRAFT) {
                     print '<span class="butActionRefused" id="saveButton" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=save' . '">' . $displayButton . ' <i class="fas fa-circle" style="color: red; display: none; ' . ($onPhone ? 'vertical-align: top;' : '') . '"></i></span>';
                 } else {
@@ -796,7 +796,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 }
 
                 // Validate
-                $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i>' . ' ' . $langs->trans('Validate');
+                $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i><span class="hideonsmartphone"> ' . $langs->trans('Validate') . '</span>';
                 if ($object->status == Survey::STATUS_DRAFT && empty($cantValidateSurvey)) {
                     print '<span class="validateButton butAction" id="actionButtonValidate">' . $displayButton . '</span>';
                 } elseif ($cantValidateSurvey > 0) {
@@ -806,7 +806,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 }
 
                 // ReOpen
-                $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i>' . ' ' . $langs->trans('ReOpenDoli');
+                $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i><span class="hideonsmartphone"> ' . $langs->trans('ReOpenDoli') . '</span>';
                 if ($object->status == Survey::STATUS_VALIDATED) {
                     print '<span class="butAction" id="actionButtonInProgress">' . $displayButton . '</span>';
                 } elseif ($object->status > Survey::STATUS_VALIDATED) {
@@ -814,7 +814,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 }
 
                 // Sign
-                $displayButton = $onPhone ? '<i class="fas fa-signature fa-2x"></i>' : '<i class="fas fa-signature"></i>' . ' ' . $langs->trans('Sign');
+                $displayButton = $onPhone ? '<i class="fas fa-signature fa-2x"></i>' : '<i class="fas fa-signature"></i><span class="hideonsmartphone"> ' . $langs->trans('Sign') . '</span>';
                 if ($object->status == Survey::STATUS_VALIDATED && !$signatory->checkSignatoriesSignatures($object->id, $object->element)) {
                     print '<a class="butAction" id="actionButtonSign" href="' . dol_buildpath('/saturne/view/saturne_attendants.php', 3) . '?id=' . $object->id . '&module_name=DigiQuali&object_type=' . $object->element . '&document_type=SurveyDocument&attendant_table_mode=simple">' . $displayButton . '</a>';
                 } else {
@@ -823,7 +823,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             }
 
             // Lock, never a session : closed, it is reopened by its own button, which a locked one would no longer have
-            $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i>' . ' ' . $langs->trans('Lock');
+            $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i><span class="hideonsmartphone"> ' . $langs->trans('Lock') . '</span>';
             if ($isSession) {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('SurveySessionTemplateNoWorkflow')) . '">' . $displayButton . '</span>';
             } elseif ($object->status == Survey::STATUS_VALIDATED && $signatory->checkSignatoriesSignatures($object->id, $object->element)) {
@@ -833,7 +833,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             }
 
             // Send email
-            $displayButton = $onPhone ? '<i class="fas fa-envelope fa-2x"></i>' : '<i class="fas fa-envelope"></i>' . ' ' . $langs->trans('SendMail') . ' ';
+            $displayButton = $onPhone ? '<i class="fas fa-envelope fa-2x"></i>' : '<i class="fas fa-envelope"></i><span class="hideonsmartphone"> ' . $langs->trans('SendMail') . '</span>';
             if ($object->status != Survey::STATUS_LOCKED) {
                 // dol_most_recent_file() returns null while no document has been generated yet
                 $fileParams = dol_most_recent_file($upload_dir . '/' . $object->element . 'document' . '/' . $object->ref);
@@ -848,7 +848,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             }
 
             // Archive
-            $displayButton = $onPhone ?  '<i class="fas fa-archive fa-2x"></i>' : '<i class="fas fa-archive"></i>' . ' ' . $langs->trans('Archive');
+            $displayButton = $onPhone ?  '<i class="fas fa-archive fa-2x"></i>' : '<i class="fas fa-archive"></i><span class="hideonsmartphone"> ' . $langs->trans('Archive') . '</span>';
             if ($object->status == Survey::STATUS_LOCKED && !empty(dol_dir_list($upload_dir . '/'. $object->element . 'document/' . dol_sanitizeFileName($object->ref)))) {
                 print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=confirm_archive&token=' . newToken() . '">' . $displayButton . '</a>';
             } else {
@@ -856,7 +856,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             }
 
             // Clone
-            $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i>' . ' ' . $langs->trans('ToClone');
+            $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i><span class="hideonsmartphone"> ' . $langs->trans('ToClone') . '</span>';
             print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
 
             // Collect session : one link, one survey per respondent
@@ -864,7 +864,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 $isSession = digiquali_survey_is_session($object);
                 // A response of a session is never a session itself (see digiquali_survey_open_session())
                 if (!$isSession && $object->status == Survey::STATUS_DRAFT && digiquali_survey_get_response_session($object) === null) {
-                    $displayButton = $onPhone ? '<i class="fas fa-users fa-2x"></i>' : '<i class="fas fa-users"></i>' . ' ' . $langs->trans('SurveySessionOpen');
+                    $displayButton = $onPhone ? '<i class="fas fa-users fa-2x"></i>' : '<i class="fas fa-users"></i><span class="hideonsmartphone"> ' . $langs->trans('SurveySessionOpen') . '</span>';
                     // The session is the template of its responses: a survey already answered cannot become one. The check
                     // of the action itself, not $answerCounter : the 0 a choice question posts by default is no answer
                     if (digiquali_survey_has_answers($object)) {
@@ -873,16 +873,16 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                         print '<a class="butAction classfortooltip" title="' . dol_escape_htmltag($langs->trans('SurveySessionOpenHelp')) . '" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=open_session&token=' . newToken() . '">' . $displayButton . '</a>';
                     }
                 } elseif ($isSession && $object->status == Survey::STATUS_DRAFT) {
-                    $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i>' . ' ' . $langs->trans('SurveySessionClose');
+                    $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i><span class="hideonsmartphone"> ' . $langs->trans('SurveySessionClose') . '</span>';
                     print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=close_session&token=' . newToken() . '">' . $displayButton . '</a>';
                 } elseif ($isSession && $object->status == Survey::STATUS_VALIDATED) {
-                    $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i>' . ' ' . $langs->trans('SurveySessionReopen');
+                    $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i><span class="hideonsmartphone"> ' . $langs->trans('SurveySessionReopen') . '</span>';
                     print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=reopen_session&token=' . newToken() . '">' . $displayButton . '</a>';
                 }
             }
 
             // Delete (need delete permission, or if draft, just need create/modify permission)
-            $displayButton = $onPhone ? '<i class="fas fa-trash fa-2x"></i>' : '<i class="fas fa-trash"></i>' . ' ' . $langs->trans('Delete');
+            $displayButton = $onPhone ? '<i class="fas fa-trash fa-2x"></i>' : '<i class="fas fa-trash"></i><span class="hideonsmartphone"> ' . $langs->trans('Delete') . '</span>';
             print dolGetButtonAction($displayButton, '', 'delete', $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=delete&token=' . newToken(), '', $permissiontodelete || ($object->status == Survey::STATUS_DRAFT && $permissiontoadd));
         }
         print '</div>';
