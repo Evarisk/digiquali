@@ -856,11 +856,7 @@ class Question extends SaturneObject
 	 */
 	public function isAnswerInQuestionRange($answerValue): bool
 	{
-		$questionJson = json_decode($this->json, true);
-		$questionConfig = $questionJson['config'] ?? [];
-
-		$minAnswerValue = $questionConfig[$this->type]['answer-min-value'] ?? null;
-		$maxAnswerValue = $questionConfig[$this->type]['answer-max-value'] ?? null;
+		['min' => $minAnswerValue, 'max' => $maxAnswerValue] = $this->getAnswerBounds();
 		$hasMinAnswerValue = isset($minAnswerValue);
 		$hasMaxAnswerValue = isset($maxAnswerValue);
 		$hasMinAndMaxValues = $hasMinAnswerValue && $hasMaxAnswerValue;
@@ -874,6 +870,22 @@ class Question extends SaturneObject
 		}
 
 		return false;
+	}
+
+	/**
+	 * Bounds of a correct answer set on the question card (Percentage and Range questions)
+	 *
+	 * @return array ['min' => ?float, 'max' => ?float], null for a bound that is not set
+	 */
+	public function getAnswerBounds(): array
+	{
+		$questionJson   = json_decode((string) $this->json, true);
+		$questionConfig = $questionJson['config'][$this->type] ?? [];
+
+		return [
+			'min' => isset($questionConfig['answer-min-value']) ? (float) $questionConfig['answer-min-value'] : null,
+			'max' => isset($questionConfig['answer-max-value']) ? (float) $questionConfig['answer-max-value'] : null,
+		];
 	}
 
 	/**

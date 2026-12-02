@@ -8,7 +8,26 @@ print '<tr id="question-' . $question->id . '" class="' . ($parentGroupId > 0 ? 
 print '<td ' . $tdOffsetStyle . '>' . $question->getNomUrl(1) . '</td>';
 print '<td>' . $question->label . '</td>';
 print '<td>' . $question->description . '</td>';
-print '<td>' . $langs->transnoentities($question->type) . '</td>';
+print '<td>' . $langs->transnoentities($question->type);
+// Bounds of a correct answer of a Percentage or Range question, set on its card: shown here not to open each question
+if ($question->canHaveBounds()) {
+    ['min' => $boundMin, 'max' => $boundMax] = $question->getAnswerBounds();
+    $boundUnit   = $question->type == $question::TYPE_PERCENTAGE ? ' %' : '';
+    $formatBound = function (float $bound) use ($langs, $boundUnit): string {
+        return str_replace('.', $langs->transnoentitiesnoconv('SeparatorDecimal'), (string) price2num($bound)) . $boundUnit;
+    };
+    if ($boundMin !== null || $boundMax !== null) {
+        if ($boundMin !== null && $boundMax !== null) {
+            $boundsLabel = $langs->transnoentities('AnswerCorrectBetween', $formatBound($boundMin), $formatBound($boundMax));
+        } elseif ($boundMin !== null) {
+            $boundsLabel = $langs->transnoentities('AnswerCorrectFrom', $formatBound($boundMin));
+        } else {
+            $boundsLabel = $langs->transnoentities('AnswerCorrectUpTo', $formatBound($boundMax));
+        }
+        print '<br><span class="opacitymedium small">' . dol_escape_htmltag($boundsLabel) . '</span>';
+    }
+}
+print '</td>';
 print '<td>' . $question->points . '</td>';
 print '<td>' . (!empty($question->grading_policy) ? $langs->trans($question->fields['grading_policy']['arrayofkeyval'][$question->grading_policy]) : $langs->trans('Proportional')) . '</td>';
 $mandatoryArray = json_decode($sheetObject->mandatory_questions, true);
