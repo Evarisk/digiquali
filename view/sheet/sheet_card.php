@@ -313,26 +313,8 @@ if (empty($reshook)) {
 	if ($action == 'moveLine' && $permissiontoadd) {
 		$newPositionsArray = json_decode(file_get_contents('php://input'), true);
 
+		// Only the positions change : sheet.js cancels a move out of the parent, so the links of the moved line stay as they are
 		$groupId = GETPOST('groupId', 'int');
-		$movedItemId = GETPOST('movedItemId', 'alphanohtml');
-		$movedItemType = GETPOST('movedItemType', 'alphanohtml');
-
-		if ($movedItemId > 0) {
-			if ($movedItemType == 'question') {
-				$question = new Question($object->db);
-				if ($question->fetch($movedItemId)) {
-					$question->element = 'digiquali_question';
-					$question->updateObjectLinked($groupId, ($groupId > 0 ? 'digiquali_questiongroup' : 'digiquali_sheet'));
-				}
-			}
-			if ($movedItemType == 'questiongroup') {
-				$questionGroup = new QuestionGroup($object->db);
-				if ($questionGroup->fetch($movedItemId)) {
-					$question->element = 'digiquali_questiongroup';
-					$question->updateObjectLinked($groupId, ($groupId > 0 ? 'digiquali_questiongroup' : 'digiquali_sheet'));
-				}
-			}
-		}
 
 		if ($groupId >= 0) {
 			$questionPositions = [];
