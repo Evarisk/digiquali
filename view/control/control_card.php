@@ -931,7 +931,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
 
         if (empty($resHook)) {
             // Validate
-            $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i>' . ' ' . $langs->trans('Validate');
+            $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i><span class="hideonsmartphone"> ' . $langs->trans('Validate') . '</span>';
             if ($object->status == $object::STATUS_DRAFT && empty($cantValidateControl) && !$equipmentOutdated) {
                 print '<span class="validateButton butAction" id="actionButtonValidate">' . $displayButton . '</span>';
             } else if ($cantValidateControl > 0) {
@@ -943,7 +943,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // ReOpen
-            $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i>' . ' ' . $langs->trans('ReOpenDoli');
+            $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i><span class="hideonsmartphone"> ' . $langs->trans('ReOpenDoli') . '</span>';
             if ($object->status == Control::STATUS_VALIDATED) {
                 print '<span class="butAction" id="actionButtonInProgress">' . $displayButton . '</span>';
             } elseif ($object->status > Control::STATUS_VALIDATED) {
@@ -951,7 +951,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Set verdict control
-            $displayButton = $onPhone ? '<i class="far fa-check-circle fa-2x"></i>' : '<i class="far fa-check-circle"></i>' . ' ' . $langs->trans('SetOK/KO');
+            $displayButton = $onPhone ? '<i class="far fa-check-circle fa-2x"></i>' : '<i class="far fa-check-circle"></i><span class="hideonsmartphone"> ' . $langs->trans('SetOK/KO') . '</span>';
             if ($object->status == $object::STATUS_VALIDATED && $object->verdict == null && !$equipmentOutdated) {
                 if ($permissiontosetverdict) {
                     print '<span class="butAction" id="actionButtonVerdict">' . $displayButton . '</span>';
@@ -965,7 +965,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Sign
-            $displayButton = $onPhone ? '<i class="fas fa-signature fa-2x"></i>' : '<i class="fas fa-signature"></i>' . ' ' . $langs->trans('Sign');
+            $displayButton = $onPhone ? '<i class="fas fa-signature fa-2x"></i>' : '<i class="fas fa-signature"></i><span class="hideonsmartphone"> ' . $langs->trans('Sign') . '</span>';
             if ($object->status == $object::STATUS_VALIDATED && !$signatory->checkSignatoriesSignatures($object->id, $object->element) && $object->verdict > 0) {
                 print '<a class="butAction" id="actionButtonSign" href="' . dol_buildpath('/saturne/view/saturne_attendants.php', 3) . '?id=' . $object->id . '&module_name=DigiQuali&object_type=' . $object->element . '&document_type=ControlDocument&attendant_table_mode=simple">' . $displayButton . '</a>';
             } else {
@@ -973,7 +973,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Lock
-            $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i>' . ' ' . $langs->trans('Lock');
+            $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i><span class="hideonsmartphone"> ' . $langs->trans('Lock') . '</span>';
             if (empty($lockBlockers)) {
                 print '<span class="butAction" id="actionButtonLock">' . $displayButton . '</span>';
             } elseif ($object->status < $object::STATUS_LOCKED) {
@@ -985,7 +985,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Send email
-            $displayButton = $onPhone ? '<i class="fas fa-envelope fa-2x"></i>' : '<i class="fas fa-envelope"></i>' . ' ' . $langs->trans('SendMail') . ' ';
+            $displayButton = $onPhone ? '<i class="fas fa-envelope fa-2x"></i>' : '<i class="fas fa-envelope"></i><span class="hideonsmartphone"> ' . $langs->trans('SendMail') . '</span>';
             if ($object->status == $object::STATUS_LOCKED) {
                 $fileparams = dol_most_recent_file($upload_dir . '/' . $object->element . 'document' . '/' . $object->ref);
                 if (!empty($fileparams) && file_exists($fileparams['fullname']) && !strstr($fileparams['name'], 'specimen')) {
@@ -999,7 +999,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Archive
-            $displayButton = $onPhone ?  '<i class="fas fa-archive fa-2x"></i>' : '<i class="fas fa-archive"></i>' . ' ' . $langs->trans('Archive');
+            $displayButton = $onPhone ?  '<i class="fas fa-archive fa-2x"></i>' : '<i class="fas fa-archive"></i><span class="hideonsmartphone"> ' . $langs->trans('Archive') . '</span>';
             if ($object->status == Control::STATUS_LOCKED && !empty(dol_dir_list($upload_dir . '/' . $object->element . 'document/' . dol_sanitizeFileName($object->ref)))) {
                 print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=confirm_archive&token=' . newToken() . '">' . $displayButton . '</a>';
             } else {
@@ -1007,17 +1007,17 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Unarchive
-            $displayButton = $onPhone ? '<i class="fas fa-box-open fa-2x"></i>' : '<i class="fas fa-box-open"></i>' . ' ' . $langs->trans('Unarchive');
+            $displayButton = $onPhone ? '<i class="fas fa-box-open fa-2x"></i>' : '<i class="fas fa-box-open"></i><span class="hideonsmartphone"> ' . $langs->trans('Unarchive') . '</span>';
             if ($object->status == Control::STATUS_ARCHIVED) {
                 print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=confirm_unarchive&token=' . newToken() . '">' . $displayButton . '</a>';
             }
 
             // Clone
-            $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i>' . ' ' . $langs->trans('ToClone');
+            $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i><span class="hideonsmartphone"> ' . $langs->trans('ToClone') . '</span>';
             print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
 
             // Delete (need delete permission, or if draft, just need create/modify permission)
-            $displayButton = $onPhone ? '<i class="fas fa-trash fa-2x"></i>' : '<i class="fas fa-trash"></i>' . ' ' . $langs->trans('Delete');
+            $displayButton = $onPhone ? '<i class="fas fa-trash fa-2x"></i>' : '<i class="fas fa-trash"></i><span class="hideonsmartphone"> ' . $langs->trans('Delete') . '</span>';
             print dolGetButtonAction($displayButton, '', 'delete', $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=delete&token=' . newToken(), '', $permissiontodelete || ($object->status == Control::STATUS_DRAFT && $permissiontoadd));
         }
         print '</div>';
