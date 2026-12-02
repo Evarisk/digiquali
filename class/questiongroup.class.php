@@ -596,6 +596,9 @@ class QuestionGroup extends SaturneObject
      */
     public function updateQuestionsPositions(array $questionIds)
     {
+        $error = 0;
+        $this->db->begin();
+
         foreach ($questionIds as $position => $questionId) {
             $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
             $sql .= ' SET position =' . $position;
@@ -621,6 +624,9 @@ class QuestionGroup extends SaturneObject
      */
     public function updateQuestionGroupsPositions(array $questionGroupIds)
     {
+        $error = 0;
+        $this->db->begin();
+
         foreach ($questionGroupIds as $position => $questionGroupId) {
             $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
             $sql .= ' SET position = ' . $position;

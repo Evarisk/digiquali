@@ -713,6 +713,7 @@ class Question extends SaturneObject
 	 */
 	public function updateAnswersPosition($idsArray)
 	{
+		$error = 0;
 		$this->db->begin();
 
 		foreach ($idsArray as $position => $answerId) {
