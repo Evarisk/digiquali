@@ -244,7 +244,8 @@ function get_linked_object_infos(CommonObject $linkedObject, array $linkableElem
  *
  * Returns data only, the public templates render it: the status of the linked object, drawn from its locked
  * controls by digiquali_get_object_control_status(), and the list of its locked controls, only the mandatory ones
- * once it has some.
+ * once it has some. With DIGIQUALI_SHOW_PENDING_CONTROLS_ON_PUBLIC_HISTORY, the list also shows the validated
+ * controls waiting to be locked, without a verdict: they change neither the status nor the next control date.
  *
  * @param  CommonObject $linkedObject Linked object (product, productlot, project, etc.)
  * @return array        $out          ['status' => [...], 'control' => [id => [...]]]
@@ -265,13 +266,22 @@ function get_control_infos(CommonObject $linkedObject): array
             'next_control_date'  => 0,
             'next_control_days'  => null,
             'next_control_color' => '',
-            'create_url'         => ''
+            'create_url'         => '',
+            // Controls under way (draft or validated, not locked yet): the page then says none was locked, instead of
+            // none was carried out
+            'unlocked_controls'  => 0
         ],
         'control' => []
     ];
 
+    $linkedControls = $linkedObject->linkedObjects['digiquali_control'] ?? [];
+
+    $out['status']['unlocked_controls'] = count(array_filter($linkedControls, function ($control) {
+        return in_array((int) $control->status, [Control::STATUS_DRAFT, Control::STATUS_VALIDATED], true);
+    }));
+
     // Only a locked control carries a verdict
-    $controls = array_filter($linkedObject->linkedObjects['digiquali_control'] ?? [], function ($control) {
+    $controls = array_filter($linkedControls, function ($control) {
         return $control->status == Control::STATUS_LOCKED && !empty($control->control_date);
     });
 
@@ -335,6 +345,24 @@ function get_control_infos(CommonObject $linkedObject): array
             'image'             => strpos($image, 'nophoto') === false ? $image : ''
         ];
     };
+
+    // On option, the validated controls waiting to be locked come first, the most recent ones: no verdict yet, so no
+    // status and no next control date. Like the locked ones, only the mandatory ones once the object has some
+    if (getDolGlobalInt('DIGIQUALI_SHOW_PENDING_CONTROLS_ON_PUBLIC_HISTORY')) {
+        $pendingControls = array_filter($linkedControls, function ($control) use ($controlStatus) {
+            return $control->status == Control::STATUS_VALIDATED && (!$controlStatus['mandatory'] || !empty($control->mandatory));
+        });
+        // A control created before the control date was set at creation has only its creation date
+        $pendingDate = function ($control): int {
+            return (int) ($control->control_date ?: $control->date_creation);
+        };
+        usort($pendingControls, function ($a, $b) use ($pendingDate) {
+            return $pendingDate($b) - $pendingDate($a);
+        });
+        foreach ($pendingControls as $control) {
+            $out['control'][$control->id] = array_merge($getControlCard($control), ['control_date' => $pendingDate($control), 'verdict' => '', 'status' => 'pending', 'next_control_date' => 0]);
+        }
+    }
 
     foreach ($controls as $control) {
         $out['control'][$control->id] = $getControlCard($control);

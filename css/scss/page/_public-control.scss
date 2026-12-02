@@ -4,6 +4,8 @@ $public-control-ok: #16a34a;
 $public-control-ko: $color__red;
 $public-control-overdue: $color__orange;
 $public-control-none: #94a3b8;
+// Validated control waiting to be locked: no verdict yet
+$public-control-pending: #2563eb;
 $public-control-link: #7920d9;
 
 /* Dolibarr's a:link color would otherwise win over the white text of a link button, on every DigiQuali page */
@@ -279,6 +281,11 @@ body.page-public-control {
     color: $public-control-overdue;
   }
 
+  &--pending {
+    background: rgba($public-control-pending, 0.12);
+    color: $public-control-pending;
+  }
+
   .media-container,
   .inline-block {
     width: 100%;
@@ -325,6 +332,11 @@ body.page-public-control {
   &--overdue {
     background: rgba($public-control-overdue, 0.12);
     color: $public-control-overdue;
+  }
+
+  &--pending {
+    background: rgba($public-control-pending, 0.12);
+    color: $public-control-pending;
   }
 }
 

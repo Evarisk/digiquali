@@ -74,7 +74,7 @@ $hasObjectImage = !empty($linkedObjectInfoArray['images']) && strpos($linkedObje
         <div class="public-control-status__body">
             <div class="public-control-status__label"><?php echo $langs->transnoentities($controlStatusDisplay['label']); ?></div>
             <div class="public-control-status__detail">
-                <?php echo !empty($lastControl) ? $langs->transnoentities($isMandatory ? 'MandatoryControlOn' : 'LastControlOn', dol_print_date($lastControl['control_date'], 'day')) : $langs->transnoentities('NoControlYet'); ?>
+                <?php echo !empty($lastControl) ? $langs->transnoentities($isMandatory ? 'MandatoryControlOn' : 'LastControlOn', dol_print_date($lastControl['control_date'], 'day')) : $langs->transnoentities(!empty($controlStatus['unlocked_controls']) ? 'NoLockedControlYet' : 'NoControlYet'); ?>
             </div>
             <?php if ($controlStatus['key'] == 'overdue') : ?>
                 <div class="public-control-status__detail"><?php echo $langs->transnoentities('ControlStatusOverdueDetail'); ?></div>

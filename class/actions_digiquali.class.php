@@ -1128,6 +1128,11 @@ class ActionsDigiquali
                     'description' => 'ShowLastControlFirstOnPublicHistoryDescription',
                     'code'        => 'DIGIQUALI_SHOW_LAST_CONTROL_FIRST_ON_PUBLIC_HISTORY',
                 ],
+                'ShowPendingControlsOnPublicHistory' => [
+                    'name'        => 'ShowPendingControlsOnPublicHistory',
+                    'description' => 'ShowPendingControlsOnPublicHistoryDescription',
+                    'code'        => 'DIGIQUALI_SHOW_PENDING_CONTROLS_ON_PUBLIC_HISTORY',
+                ],
                 'ShowAddControlButtonOnPublicInterface' => [
                     'name'        => 'ShowAddControlButtonOnPublicInterface',
                     'description' => 'ShowAddControlButtonOnPublicInterfaceDescription',
