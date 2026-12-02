@@ -717,6 +717,11 @@ SubProcess        = Sub-process
 Subprocess        = Sub-process
 NewProcess        = New process
 NewSubprocess     = New sub-process
+ModifyProcess     = Edit the process
+ModifySubprocess  = Edit the sub-process
+TheDigiqualielement = the element
+TheProcess          = the process
+TheSubprocess       = the sub-process
 
 
 

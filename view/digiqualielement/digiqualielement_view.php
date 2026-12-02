@@ -147,7 +147,7 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
     $formConfirm = '';
     // Confirmation to delete
     if ($action == 'delete') {
-        $formConfirm = $form->formconfirm($_SERVER['PHP_SELF'] . '?id=' . $object->id, $langs->transnoentities('DeleteObject', $langs->transnoentities('The' . ucfirst($object->element))), $langs->transnoentities('ConfirmDeleteObject', $langs->transnoentities('The' . ucfirst($object->element))), 'confirm_delete', '', 'yes', 1);
+        $formConfirm = $form->formconfirm($_SERVER['PHP_SELF'] . '?id=' . $object->id, $langs->transnoentities('DeleteObject', $langs->transnoentities('The' . dol_ucfirst($object->element_type))), $langs->transnoentities('ConfirmDeleteObject', $langs->transnoentities('The' . dol_ucfirst($object->element_type))), 'confirm_delete', '', 'yes', 1);
     }
 
     // Call Hook formConfirm

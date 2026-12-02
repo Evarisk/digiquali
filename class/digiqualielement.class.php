@@ -51,7 +51,9 @@ class DigiQualiElement extends SaturneElement
     {
         parent::__construct($db, $this->module, $this->element);
 
-        $this->fields['element_type']['arrayofkeyval'] = [0 => 'Process', 1 => 'SubProcess'];
+        // The record stores the type name (process, subprocess) the card displays; the 0 and 1 keys stay for the
+        // creation links of the Saturne side menu, which post the type as a number
+        $this->fields['element_type']['arrayofkeyval'] = [0 => 'Process', 1 => 'SubProcess', self::ELEMENT_TYPE_0 => 'Process', self::ELEMENT_TYPE_1 => 'SubProcess'];
         $this->fields['element_type']['prefix']       = [0 => 'P', 1 => 'SP'];
     }
 }
