@@ -728,6 +728,8 @@ OutputData     = Output data
 ActualScore    = Actual score
 TargetScore    = Target score
 ActivityCreate = Add activity
+ActivitiesAverageScore     = Average score of the activities
+ActivitiesAverageScoreHelp = Average of the actual scores and of the target scores of the activities of this process. An activity without a score is not counted.
 
 # Specimen
 ActivityLabelSpecimen      = Assign roles, responsibilities and authorities within the organisation for occupational health and safety

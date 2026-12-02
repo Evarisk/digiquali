@@ -193,6 +193,35 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
     // Other attributes. Fields from hook formObjectOptions and Extrafields
     require_once DOL_DOCUMENT_ROOT . '/core/tpl/extrafields_view.tpl.php';
 
+    // Activities of the process, listed below : fetched here for the average of their scores
+    $activities = $activity->fetchAll('', '', 0, 0, ['customsql' => 't.fk_element = ' . $id]);
+    if (!is_array($activities)) {
+        $activities = [];
+    }
+
+    // Average scores of the activities, refreshed by activity.js once a score of an activity is edited
+    if (!empty($activities)) {
+        $averageScores = Activity::getAverageScores($activities);
+        $averageScore  = $averageScores['score'];
+        $averageTarget = $averageScores['target_score'];
+
+        print '<tr id="activity_average_scores"><td class="titlefield">' . $form->textwithpicto($langs->trans('ActivitiesAverageScore'), $langs->trans('ActivitiesAverageScoreHelp')) . '</td><td>';
+        print '<span class="marginrightonly">' . $langs->trans('ActualScore') . '</span>';
+        if ($averageScore !== null) {
+            // Green when the average reaches the average target, or when there is no target to reach
+            print '<span class="badge badge-status' . ($averageTarget === null || $averageScore >= $averageTarget ? '4' : '8') . '">' . price2num($averageScore, 2) . ' %</span>';
+        } else {
+            print '<span class="opacitymedium">' . $langs->trans('NotKnown') . '</span>';
+        }
+        print '<span class="marginleftonly marginrightonly">' . $langs->trans('TargetScore') . '</span>';
+        if ($averageTarget !== null) {
+            print '<span class="badge badge-status1">' . price2num($averageTarget, 2) . ' %</span>';
+        } else {
+            print '<span class="opacitymedium">' . $langs->trans('NotKnown') . '</span>';
+        }
+        print '</td></tr>';
+    }
+
     print '</table>';
     print '</div>';
     print '</div>';
@@ -252,7 +281,6 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
     print load_fiche_titre($langs->trans('ProcessusActivities') . $moreTitle, $moreHtmlRight, $activity->picto);
 
     print '<div class="activity-list-container" id="activity_list_container_' . $id . '">';
-    $activities = $activity->fetchAll('', '', 0, 0, ['customsql' => 't.fk_element = ' . $id]);
     foreach ($activities as $activitySingle) {
         $activityInfos = $activitySingle->getActivityInfos();
 

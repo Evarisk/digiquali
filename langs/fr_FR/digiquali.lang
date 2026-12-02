@@ -728,6 +728,8 @@ OutputData     = Données de sorties
 ActualScore    = Score actuel
 TargetScore    = Score cible
 ActivityCreate = Ajout de l'activité
+ActivitiesAverageScore     = Score moyen des activités
+ActivitiesAverageScoreHelp = Moyenne des scores actuels et des scores cibles des activités de ce processus. Une activité sans score n'est pas comptée.
 
 # Specimen - Échantillon
 ActivityLabelSpecimen      = Attribuer les rôles, Responsabilités et autorités au sein de l'organisme en matière de SST

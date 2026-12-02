@@ -225,6 +225,30 @@ class Activity extends SaturneObject
         return $nbActivities;
     }
 
+    /**
+     * Average of the actual scores and of the target scores of activities, the ones shown on the card of their process
+     *
+     * An activity without a score is left out of its average, instead of counting as 0 %
+     *
+     * @param  Activity[] $activities Activities of one process
+     * @return array                  ['score' => ?float, 'target_score' => ?float], null when no activity has this score
+     */
+    public static function getAverageScores(array $activities): array
+    {
+        $averages = [];
+        foreach (['score', 'target_score'] as $field) {
+            $scores = [];
+            foreach ($activities as $activity) {
+                if (isset($activity->$field)) {
+                    $scores[] = (float) $activity->$field;
+                }
+            }
+            $averages[$field] = !empty($scores) ? round(array_sum($scores) / count($scores), 2) : null;
+        }
+
+        return $averages;
+    }
+
     public function getActivityInfos() {
         $out = [];
 
