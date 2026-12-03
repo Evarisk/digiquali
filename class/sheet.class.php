@@ -979,7 +979,7 @@ class Sheet extends SaturneObject
                     $groupHasQuestions = !empty($questionsInGroup);
                     $out .= '  <li class="group-item ' . ($typeSelected == 'questiongroup' && $idSelected == $questionOrGroup->id ? 'selected' : '') . '" data-id="' . $questionOrGroup->id . '">';
                     $out .= '    <span class="icon fas ' . ($groupHasQuestions ? 'fa-chevron-right' : '') . ' fa-fw toggle-group-in-tree"></span>';
-                    $out .= '    <span class="icon fas fa-folder fa-2x"></span>';
+                    $out .= '    <span class="icon fas fa-folder fa-2x fa-fw"></span>';
                     $out .= '    <a href="' . $questionGroupCardUrl . '?id=' . $questionOrGroup->id . '&sheet_id=' . $this->id . '" class="group-item-link">';
                     $out .= '      <div class="title-container">';
                     $out .= '        <span class="ref">' . $questionOrGroup->ref . '</span>';
@@ -1000,7 +1000,8 @@ class Sheet extends SaturneObject
                         foreach ($questionsInGroup as $q) {
                             // Parent in this sheet: the group listed above, whatever the other groups of the question (#2882)
                             $out .= '    <li class="question-item '. ($typeSelected == 'question' && $idSelected == $q->id && $parentGroupId == $questionOrGroup->id ? 'selected' : '') .'" data-id="'. $q->id .'" data-parent-id="'. $questionOrGroup->id .'">';
-                            $out .= '      <span class="icon fas fa-question fa-2x"></span>';
+                            $out .= '      <span class="icon fas fa-fw tree-toggle-spacer"></span>';
+                            $out .= '      <span class="icon fas fa-question fa-2x fa-fw"></span>';
                             $out .= '      <a href="'. $questionCardUrl . '?id=' . $q->id . '&sheet_id='. $this->id .'&question_group_id='. $questionOrGroup->id .'" class="question-item-link">';
                             $out .= '        <div class="title-container">';
                             $out .= '            <span class="ref">' . $q->ref . '</span>';
@@ -1013,7 +1014,9 @@ class Sheet extends SaturneObject
                     }
                 } else {
                     $out .= '  <li class="question-item '. ($typeSelected == 'question' && $idSelected == $questionOrGroup->id ? 'selected' : '') .'" data-id="'. $questionOrGroup->id .'" data-parent-id="0">';
-                    $out .= '    <span class="icon fas fa-question fa-2x" ></span>';
+                    // Same slot as the chevron of a group: the items of one level stay aligned, like the GP/UT tree of Digirisk
+                    $out .= '    <span class="icon fas fa-fw tree-toggle-spacer"></span>';
+                    $out .= '    <span class="icon fas fa-question fa-2x fa-fw"></span>';
                     $out .= '    <a href="'. $questionCardUrl . '?id=' . $questionOrGroup->id . '&sheet_id='. $this->id .'" class="question-item-link">';
                     $out .= '      <div class="title-container">';
                     $out .= '          <span class="ref">' . $questionOrGroup->ref . '</span>';
