@@ -1046,3 +1046,26 @@ SurveySessionTemplateNotAnswered        = Ce questionnaire est le modèle d'une 
 SurveySessionTemplateNoWorkflow         = Une session de collecte ne se valide pas, ne repasse pas en brouillon et ne se verrouille pas comme un questionnaire : utilisez « Clôturer la collecte » ou « Rouvrir la collecte ».
 SurveySessionOpenHasAnswers             = Ce questionnaire a déjà des réponses : il ne peut pas devenir le modèle d'une session. Clonez-le sans ses réponses, puis ouvrez la session sur la copie.
 SurveySessionOpenIsResponse             = Ce questionnaire est la réponse d'une session de collecte : il ne peut pas devenir une session à son tour.
+
+#
+# Default control sheet and quick verdict of the public control page
+#
+QcDefaultSheet                          = Modèle de contrôle par défaut
+DefaultControlSheets                    = Modèle de contrôle par défaut des éléments
+DefaultControlSheet                     = Modèle par défaut
+DefaultControlSheetDescription          = Modèle pris par le contrôle rapide (gros boutons OK / KO du suivi public) quand l'élément n'a pas de modèle à lui. Le champ « Modèle de contrôle par défaut » de l'élément passe avant. Seuls les modèles de contrôle verrouillés et liés au type d'élément sont proposés.
+NoControllableSheet                     = Aucun modèle de contrôle verrouillé n'est lié à ce type d'élément
+NoLinkableElementEnabled                = Aucun élément liable n'est activé
+NoDefaultControlSheet                   = Aucun modèle de contrôle par défaut pour cet élément : choisissez-le sur l'élément ou dans la configuration des modèles.
+QuickVerdict                            = Contrôle rapide
+QuickVerdictOk                          = OK
+QuickVerdictKo                          = KO
+QuickVerdictPhoto                       = Photo
+QuickVerdictAudio                       = Message vocal
+QuickVerdictAudioStop                   = Arrêter l'enregistrement
+QuickVerdictAudioAgain                  = Réenregistrer
+QuickVerdictAudioDenied                 = Micro indisponible
+QuickVerdictHelp                        = Un appui crée le contrôle : les questions OK / KO sont toutes remplies selon le bouton, les autres restent à compléter.
+QuickVerdictControlCreated              = Contrôle %s créé : %s question(s) remplie(s)
+QuickVerdictPhotoNotSaved               = La photo n'a pas été enregistrée sur le contrôle : le fichier n'est pas une image acceptée.
+QuickVerdictAudioNotSaved               = Le message vocal n'a pas été enregistré sur le contrôle : le fichier n'est pas un enregistrement audio accepté.
