@@ -165,7 +165,7 @@ if ($action == 'add' && $fkSheet > 0) {
 }
 
 // Quick verdict of the public control page: the object is controlled with its default sheet, its simple questions all
-// answered OK or all KO, the photo and the voice message taken with it stored on the control. The answer screen then
+// answered OK or all KO, with the comment, the photos and the voice messages taken with it. The answer screen then
 // takes over, for the other questions and the validation
 if ($action == 'quickverdict' && !empty($fixedObject)) {
     $verdict    = GETPOST('verdict', 'aZ09');
@@ -190,6 +190,13 @@ if ($action == 'quickverdict' && !empty($fixedObject)) {
     $object->verdict            = $verdict == 'ok' ? 1 : 2;
     $object->status             = Control::STATUS_DRAFT;
 
+    // The comment given with the verdict: the public note, which the public control page shows. Kept as plain text, as
+    // a note typed without the editor
+    $quickComment = trim(GETPOST('quick_verdict_comment', 'alphanohtml'));
+    if ($quickComment !== '') {
+        $object->note_public = $quickComment;
+    }
+
     $db->begin();
 
     $answered = -1;
@@ -212,11 +219,10 @@ if ($action == 'quickverdict' && !empty($fixedObject)) {
         $object->setCategories($defaultControlTags);
     }
 
-    // The control is kept even if a media is refused: the user is told, and can add it from the answer screen
-    foreach (['photo' => 'quick_verdict_photo', 'audio' => 'quick_verdict_audio'] as $mediaKind => $postName) {
-        if (digiquali_store_quick_verdict_media($object, $postName, $mediaKind, $user) < 0) {
-            setEventMessages($langs->trans($mediaKind == 'photo' ? 'QuickVerdictPhotoNotSaved' : 'QuickVerdictAudioNotSaved'), [], 'warnings');
-        }
+    // The photos and voice messages taken with the Saturne media block of the public page. The control is kept even if
+    // one could not be moved: the user is told, and can add it from the answer screen
+    if (digiquali_move_quick_verdict_medias($object, $fixedObjectType, $fixedObject->id, $user) < 0) {
+        setEventMessages($langs->trans('QuickVerdictMediasNotMoved'), [], 'warnings');
     }
 
     setEventMessages($langs->trans('QuickVerdictControlCreated', $object->ref, $answered), []);

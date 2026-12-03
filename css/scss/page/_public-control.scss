@@ -174,31 +174,27 @@ body.page-public-control {
   color: $pwa-muted;
 }
 
-/* ----- Quick verdict: photo, voice message and the big OK / KO buttons ----- */
+/* ----- Quick verdict: photos and voice messages (Saturne media block), comment and the big OK / KO buttons ----- */
 .public-control-quick-verdict {
   margin-top: 12px;
   padding: 14px;
   border-radius: 14px;
   background: $pwa-card-bg;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
 
-  // Sent: one press creates one control, the others wait for the page to change
-  &.is-sending {
-    .public-control-quick-verdict__button {
-      opacity: .45;
-      pointer-events: none;
+// Sent: one press creates one control, the others wait for the page to change
+.public-control-quick-verdict__form.is-sending {
+  .public-control-quick-verdict__button {
+    opacity: .45;
+    pointer-events: none;
 
-      &.is-chosen {
-        opacity: 1;
+    &.is-chosen {
+      opacity: 1;
 
-        i {
-          animation: public-control-quick-verdict-pulse 1s ease-in-out infinite;
-        }
+      i {
+        animation: public-control-quick-verdict-pulse 1s ease-in-out infinite;
       }
-    }
-
-    .public-control-quick-verdict__media {
-      pointer-events: none;
     }
   }
 }
@@ -223,91 +219,27 @@ body.page-public-control {
   color: $pwa-muted;
 }
 
+// The photo and audio parts of the Saturne block side by side, as on the answer screen
 .public-control-quick-verdict__medias {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
-.public-control-quick-verdict__media {
-  position: relative;
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 64px;
-  padding: 8px;
-  overflow: hidden;
-  border: 2px dashed $pwa-border;
-  border-radius: 12px;
-  background: transparent;
-  color: $pwa-muted;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-
-  i {
-    font-size: 22px;
-  }
-
-  // The file field stays in the page, under the button: a hidden one is not opened by its label on every phone
-  input[type="file"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  &[hidden] {
-    display: none;
-  }
-
-  &.is-filled {
-    border-style: solid;
-    border-color: $public-control-ok;
-    color: $public-control-ok;
-  }
-
-  &.is-recording {
-    border-style: solid;
-    border-color: $public-control-ko;
-    color: $public-control-ko;
-
-    i {
-      animation: public-control-quick-verdict-pulse 1s ease-in-out infinite;
-    }
-  }
-
-  &.is-denied {
-    color: $public-control-none;
-  }
-}
-
-.public-control-quick-verdict__photo-preview {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: .35;
-
-  &[hidden] {
-    display: none;
-  }
-}
-
-.public-control-quick-verdict__audio-preview {
+.public-control-quick-verdict__comment {
   display: block;
+  box-sizing: border-box;
   width: 100%;
-  margin-top: 10px;
-
-  &[hidden] {
-    display: none;
-  }
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid $pwa-border;
+  border-radius: 10px;
+  color: $pwa-text;
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
 }
-
 .public-control-quick-verdict__buttons {
   display: flex;
   gap: 12px;
