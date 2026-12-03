@@ -1095,22 +1095,6 @@ class Question extends SaturneObject
 	}
 
 	/**
-     * Get id of the parent group
-     *
-     * @return int
-     */
-    public function getParentGroupId()
-    {
-        $this->fetchObjectLinked(null, 'digiquali_questiongroup', $this->id, 'digiquali_question', 'OR', '', 'position');
-
-        if (isset($this->linkedObjectsIds['digiquali_questiongroup'])) {
-            return array_shift($this->linkedObjectsIds['digiquali_questiongroup']);
-        }
-		// 0 => sheet root
-        return 0;
-    }
-
-	/**
      * Display the question in the sheet card
 	 *
 	 * @param Sheet $sheetObject The sheet of the question
