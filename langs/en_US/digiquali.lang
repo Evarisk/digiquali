@@ -1046,3 +1046,26 @@ SurveySessionTemplateNotAnswered        = This survey is the template of a colle
 SurveySessionTemplateNoWorkflow         = A collect session is neither validated, set back to draft nor locked like a survey: use "Close the collect" or "Reopen the collect".
 SurveySessionOpenHasAnswers             = This survey already has answers: it cannot become the template of a session. Clone it without its answers, then open the session on the copy.
 SurveySessionOpenIsResponse             = This survey is the response of a collect session: it cannot become a session in turn.
+
+#
+# Default control sheet and quick verdict of the public control page
+#
+QcDefaultSheet                          = Default control sheet
+DefaultControlSheets                    = Default control sheet of the elements
+DefaultControlSheet                     = Default sheet
+DefaultControlSheetDescription          = Sheet used by the quick control (big OK / KO buttons of the public tracking) when the element has no sheet of its own. The "Default control sheet" field of the element comes first. Only the locked control sheets linked to the type of element are offered.
+NoControllableSheet                     = No locked control sheet is linked to this type of element
+NoLinkableElementEnabled                = No linkable element is enabled
+NoDefaultControlSheet                   = No default control sheet for this element: choose it on the element or in the sheet setup.
+QuickVerdict                            = Quick control
+QuickVerdictOk                          = OK
+QuickVerdictKo                          = KO
+QuickVerdictPhoto                       = Photo
+QuickVerdictAudio                       = Voice message
+QuickVerdictAudioStop                   = Stop recording
+QuickVerdictAudioAgain                  = Record again
+QuickVerdictAudioDenied                 = Microphone unavailable
+QuickVerdictHelp                        = One press creates the control: the OK / KO questions are all answered as the button says, the others are left to complete.
+QuickVerdictControlCreated              = Control %s created: %s question(s) answered
+QuickVerdictPhotoNotSaved               = The photo was not saved on the control: the file is not an accepted image.
+QuickVerdictAudioNotSaved               = The voice message was not saved on the control: the file is not an accepted audio record.

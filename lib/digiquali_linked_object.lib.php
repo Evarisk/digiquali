@@ -172,6 +172,24 @@ function digiquali_get_linked_object_extrafield_definitions(): array
             'object_types'   => []
         ],
         [
+            // Default sheet of the controls of the object, before the one of its type in the sheet setup. The list
+            // offers every locked control sheet: one not linked to the type of the object is skipped when used, see
+            // digiquali_get_default_control_sheet(). The whole filter sits in brackets, the core cuts it at the first
+            // colon outside of them
+            'name'           => 'qc_default_sheet',
+            'label'          => 'QcDefaultSheet',
+            'type'           => 'sellist',
+            'pos'            => 105,
+            'size'           => '',
+            'default_value'  => '',
+            'param'          => serialize(['options' => ["digiquali_sheet:ref|label:rowid::((type:=:'control') AND (status:=:2) AND (entity:=:\$ENTITY\$))" => null]]),
+            'alwayseditable' => 1,
+            'list'           => 1,
+            'langfile'       => 'digiquali@digiquali',
+            'enabled'        => '$conf->digiquali->enabled',
+            'object_types'   => []
+        ],
+        [
             'name'           => 'control_history_link',
             'label'          => 'ControlHistoryLink',
             'type'           => 'varchar',

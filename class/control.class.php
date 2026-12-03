@@ -524,6 +524,104 @@ class Control extends SaturneObject
     }
 
     /**
+     * Answer every simple question of the control the same way: all OK, or all KO
+     *
+     * The quick verdict of the public control page gives one verdict for the whole object. Only the OK / KO questions,
+     * with or without "to fix" and "not applicable", carry it: they get their OK answer (check pictogram) or their KO
+     * answer (times pictogram). The other questions stay empty, no answer of theirs stands for a verdict.
+     *
+     * @param  bool        $isOk True to answer OK, false to answer KO
+     * @param  User        $user User that answers
+     * @return int<-1,max>       Number of questions answered, -1 on error
+     * @throws Exception
+     */
+    public function fillSimpleAnswers(bool $isOk, User $user): int
+    {
+        global $conf;
+
+        require_once __DIR__ . '/answer.class.php';
+        require_once __DIR__ . '/question.class.php';
+
+        $sheet = $this->getSheet();
+        if ($sheet === null) {
+            return 0;
+        }
+
+        $questions = $sheet->fetchAllQuestions();
+        if (!is_array($questions)) {
+            return 0;
+        }
+
+        $answered = 0;
+        foreach ($questions as $question) {
+            if (!in_array($question->type, [Question::TYPE_OK_KO, Question::TYPE_OK_KO_TOFIX_NA], true)) {
+                continue;
+            }
+
+            $answer          = new Answer($this->db);
+            $questionAnswers = $answer->fetchAll('ASC', 'position', 0, 0, ['fk_question' => $question->id, 'status' => 1]);
+
+            $okPosition   = null;
+            $koPosition   = null;
+            $firstCorrect = null;
+            $firstWrong   = null;
+            foreach (is_array($questionAnswers) ? $questionAnswers : [] as $questionAnswer) {
+                $position = (int) $questionAnswer->position;
+                if (($questionAnswer->pictogram ?? '') === 'check' && $okPosition === null) {
+                    $okPosition = $position;
+                }
+                if (($questionAnswer->pictogram ?? '') === 'times' && $koPosition === null) {
+                    $koPosition = $position;
+                }
+                if (!empty($questionAnswer->correct) && $firstCorrect === null) {
+                    $firstCorrect = $position;
+                }
+                if (empty($questionAnswer->correct) && $firstWrong === null) {
+                    $firstWrong = $position;
+                }
+            }
+
+            // The pictogram first, as the control document reads it: the answers of the older questions are all flagged
+            // wrong, OK included. The flag only helps a question whose pictograms were changed, once one answer is right
+            $okPosition     = $okPosition ?? $firstCorrect;
+            $koPosition     = $koPosition ?? ($firstCorrect !== null ? $firstWrong : null);
+            $answerPosition = $isOk ? $okPosition : $koPosition;
+            if ($answerPosition === null) {
+                continue;
+            }
+
+            // The control creation adds one line per question, a line removed since is added back
+            $controlLine = new ControlLine($this->db);
+            $lines       = $controlLine->fetchFromParentWithQuestion($this->id, $question->id);
+            if (is_array($lines) && !empty($lines)) {
+                $controlLine = array_shift($lines);
+            } else {
+                $controlLine->ref         = $controlLine->getNextNumRef();
+                $controlLine->fk_control  = $this->id;
+                $controlLine->fk_question = $question->id;
+                $controlLine->comment     = '';
+                $controlLine->entity      = $conf->entity;
+                $controlLine->status      = 1;
+            }
+
+            $controlLine->answer        = (string) $answerPosition;
+            $controlLine->earned_points = $question->calculateEarnedPoints($controlLine->answer);
+            $controlLine->score_rate    = $question->points > 0 ? $controlLine->earned_points / (float) $question->points : 0.0;
+
+            $result = $controlLine->id > 0 ? $controlLine->update($user) : $controlLine->create($user);
+            if ($result < 0) {
+                $this->error  = $controlLine->error;
+                $this->errors = $controlLine->errors;
+                return -1;
+            }
+
+            $answered++;
+        }
+
+        return $answered;
+    }
+
+    /**
      * Get the control period, a number and its unit.
      *
      * A KO verdict imposes its own period. An OK verdict takes the one of the sheet, the period of this kind of control

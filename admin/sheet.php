@@ -91,9 +91,28 @@ if ($permissiontowrite) {
 }
 
 // A user without the write permission may read this page, changing a setting is refused
-if (in_array($action, ['toggle_link', 'toggle_all_links', 'clean_unused_links', 'generateCategories', 'generate_main_categories', 'set_main_category'], true) && !$permissiontowrite) {
+if (in_array($action, ['toggle_link', 'toggle_all_links', 'clean_unused_links', 'generateCategories', 'generate_main_categories', 'set_main_category', 'set_default_control_sheets'], true) && !$permissiontowrite) {
     setEventMessages($langs->trans('ReadOnlyAdminAccessMessage'), [], 'errors');
     $action = '';
+}
+
+// Default sheet of the controls of each linked type of object: the one set on an object comes first. Only a sheet able
+// to control the type is kept, an empty choice removes the default
+if ($action == 'set_default_control_sheets' && $permissiontowrite) {
+    foreach (digiquali_get_enabled_linked_object_types() as $objectType) {
+        $sheetId   = GETPOSTINT('default_control_sheet_' . $objectType);
+        $constName = digiquali_get_default_control_sheet_const_name($objectType);
+
+        if ($sheetId > 0 && array_key_exists($sheetId, digiquali_get_controllable_sheets($objectType))) {
+            dolibarr_set_const($db, $constName, $sheetId, 'integer', 0, '', $conf->entity);
+        } else {
+            dolibarr_del_const($db, $constName, $conf->entity);
+        }
+    }
+
+    setEventMessage('SavedConfig');
+    header('Location: ' . $_SERVER['PHP_SELF'] . '#defaultControlSheets');
+    exit;
 }
 
 // Linked objects actions.
@@ -278,6 +297,54 @@ $linkedObjectExtraFieldName = 'qc_frequency';
 $linkedObjectUsage          = digiquali_get_linked_object_usage();
 
 require_once dol_buildpath('/saturne/core/tpl/admin/object/linked_object_view.tpl.php');
+
+// Default sheet of the controls of each enabled type of object: the quick verdict of the public control page uses it
+// when the object has no default sheet of its own (QcDefaultSheet extrafield)
+print load_fiche_titre($langs->trans('DefaultControlSheets'), '', '', 0, 'defaultControlSheets');
+
+print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+print '<input type="hidden" name="token" value="' . newToken() . '">';
+print '<input type="hidden" name="action" value="set_default_control_sheets">';
+
+print '<table class="noborder centpercent">';
+print '<tr class="liste_titre">';
+print '<td>' . $langs->trans('Element') . '</td>';
+print '<td>' . $form->textwithpicto($langs->trans('DefaultControlSheet'), $langs->trans('DefaultControlSheetDescription')) . '</td>';
+print '</tr>';
+
+foreach ($enabledObjectTypes as $objectType) {
+    if (!isset($linkableObjects[$objectType])) {
+        continue;
+    }
+
+    $sheetOptions = [];
+    foreach (digiquali_get_controllable_sheets($objectType) as $controllableSheet) {
+        $sheetOptions[$controllableSheet->id] = $controllableSheet->ref . ' - ' . $controllableSheet->label;
+    }
+
+    print '<tr class="oddeven">';
+    print '<td>' . img_picto('', $linkableObjects[$objectType]['picto'], 'class="pictofixedwidth"') . $langs->trans($linkableObjects[$objectType]['langs']) . '</td>';
+    print '<td>';
+    if (empty($sheetOptions)) {
+        print '<span class="opacitymedium">' . $langs->trans('NoControllableSheet') . '</span>';
+    } else {
+        print $form->selectarray('default_control_sheet_' . $objectType, $sheetOptions, getDolGlobalInt(digiquali_get_default_control_sheet_const_name($objectType)), 1, 0, 0, '', 0, 0, $permissiontowrite ? 0 : 1, '', 'minwidth300 maxwidth500');
+    }
+    print '</td>';
+    print '</tr>';
+}
+
+if (empty($enabledObjectTypes)) {
+    print '<tr class="oddeven"><td colspan="2"><span class="opacitymedium">' . $langs->trans('NoLinkableElementEnabled') . '</span></td></tr>';
+}
+
+print '</table>';
+
+if ($permissiontowrite && !empty($enabledObjectTypes)) {
+    print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
+}
+
+print '</form>';
 
 // Generate categories.
 print load_fiche_titre($langs->trans('SheetCategories'), '', '', 0, 'sheetCategories');

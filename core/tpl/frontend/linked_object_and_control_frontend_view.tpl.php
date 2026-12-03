@@ -24,6 +24,7 @@
 /**
  * The following vars must be defined:
  * Variable : $linkedObject, $linkableElements, $controlInfoArray
+ * Optional : $quickVerdictSheet, $quickVerdictFromType (big OK / KO buttons, when the object has a default sheet)
  */
 
 $linkedObjectInfoArray = get_linked_object_infos($linkedObject, $linkableElements);
@@ -82,7 +83,11 @@ $hasObjectImage = !empty($linkedObjectInfoArray['images']) && strpos($linkedObje
         </div>
     </div>
 
-    <?php if (!empty($lastControl)) : ?>
+    <?php if (!empty($quickVerdictSheet)) {
+        require __DIR__ . '/public_control_quick_verdict.tpl.php';
+    }
+
+    if (!empty($lastControl)) : ?>
         <div class="pwa-section">
             <h2 class="pwa-section-title"><i class="far fa-calendar-alt"></i> <?php echo $langs->transnoentities('NextControl'); ?></h2>
             <div class="public-control-panel">

@@ -174,6 +174,195 @@ body.page-public-control {
   color: $pwa-muted;
 }
 
+/* ----- Quick verdict: photo, voice message and the big OK / KO buttons ----- */
+.public-control-quick-verdict {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: $pwa-card-bg;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  // Sent: one press creates one control, the others wait for the page to change
+  &.is-sending {
+    .public-control-quick-verdict__button {
+      opacity: .45;
+      pointer-events: none;
+
+      &.is-chosen {
+        opacity: 1;
+
+        i {
+          animation: public-control-quick-verdict-pulse 1s ease-in-out infinite;
+        }
+      }
+    }
+
+    .public-control-quick-verdict__media {
+      pointer-events: none;
+    }
+  }
+}
+
+.public-control-quick-verdict__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.public-control-quick-verdict__title {
+  font-size: 17px;
+  font-weight: 700;
+  color: $pwa-text;
+}
+
+.public-control-quick-verdict__sheet {
+  font-size: 13px;
+  color: $pwa-muted;
+}
+
+.public-control-quick-verdict__medias {
+  display: flex;
+  gap: 10px;
+}
+
+.public-control-quick-verdict__media {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px;
+  overflow: hidden;
+  border: 2px dashed $pwa-border;
+  border-radius: 12px;
+  background: transparent;
+  color: $pwa-muted;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  i {
+    font-size: 22px;
+  }
+
+  // The file field stays in the page, under the button: a hidden one is not opened by its label on every phone
+  input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+
+  &.is-filled {
+    border-style: solid;
+    border-color: $public-control-ok;
+    color: $public-control-ok;
+  }
+
+  &.is-recording {
+    border-style: solid;
+    border-color: $public-control-ko;
+    color: $public-control-ko;
+
+    i {
+      animation: public-control-quick-verdict-pulse 1s ease-in-out infinite;
+    }
+  }
+
+  &.is-denied {
+    color: $public-control-none;
+  }
+}
+
+.public-control-quick-verdict__photo-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .35;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.public-control-quick-verdict__audio-preview {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.public-control-quick-verdict__buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.public-control-quick-verdict__button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 150px;
+  border: 0;
+  border-radius: 18px;
+  color: #fff;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  transition: transform .1s, box-shadow .1s;
+
+  i {
+    font-size: 56px;
+  }
+
+  &:active {
+    transform: scale(.97);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  }
+
+  &--ok {
+    background: $public-control-ok;
+  }
+
+  &--ko {
+    background: $public-control-ko;
+  }
+}
+
+.public-control-quick-verdict__help {
+  margin-top: 10px;
+  font-size: 12px;
+  color: $pwa-muted;
+  text-align: center;
+}
+
+@keyframes public-control-quick-verdict-pulse {
+  50% {
+    opacity: .35;
+  }
+}
+
 /* ----- Next control ----- */
 .public-control-panel {
   display: flex;

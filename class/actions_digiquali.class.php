@@ -307,7 +307,7 @@ class ActionsDigiquali
             if ($objectMetadata['tab_type'] == $object->element) {
                 if (strpos($parameters['context'], $objectMetadata['hook_name_card']) !== false) {
                     $picto            = img_picto('', 'fontawesome_fa-clipboard-check_fas_#d35968', 'class="pictofixedwidth"');
-                    $extraFieldsNames = ['qc_frequency', 'control_history_link'];
+                    $extraFieldsNames = ['qc_frequency', 'qc_default_sheet', 'control_history_link'];
                     foreach ($extraFieldsNames as $extraFieldsName) {
                         if (isset($extrafields->attributes[$object->table_element]['label'][$extraFieldsName])) {
                             $extrafields->attributes[$object->table_element]['label'][$extraFieldsName] = $picto . $langs->transnoentities($extrafields->attributes[$object->table_element]['label'][$extraFieldsName]);
@@ -1004,7 +1004,7 @@ class ActionsDigiquali
             }
             if (preg_match('/' . $objectMetadata['hook_name_list'] . '|projecttaskscard/', $parameters['context'])) {
                 $picto            = img_picto('', 'fontawesome_fa-clipboard-check_fas_#d35968', 'class="pictofixedwidth"');
-                $extraFieldsNames = ['qc_frequency', 'control_history_link'];
+                $extraFieldsNames = ['qc_frequency', 'qc_default_sheet', 'control_history_link'];
                 foreach ($extraFieldsNames as $extraFieldsName) {
                     if (isset($extrafields->attributes[$object->table_element]['label'][$extraFieldsName])) {
                         $extrafields->attributes[$object->table_element]['label'][$extraFieldsName] = $picto . $langs->transnoentities($extrafields->attributes[$object->table_element]['label'][$extraFieldsName]);
