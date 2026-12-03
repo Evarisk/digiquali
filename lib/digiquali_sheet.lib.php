@@ -66,3 +66,39 @@ function digiquali_sheet_config_notice_message(string $linkMessage, string $askA
 
     return $askAdminMessage;
 }
+
+/**
+ * Show a list of tags as the core shows the tags of an object (Form::showCategories()): a pill of the colour of each
+ * tag, linking to it. The core only shows the tags linked to an object, these ones are a list of ids (the default tags
+ * of the controls of a sheet)
+ *
+ * @param  int[]|string[] $categoryIds Ids of the tags, those not found are skipped
+ * @return string                      HTML of the list, empty when no tag is found
+ * @throws Exception
+ */
+function digiquali_show_category_list(array $categoryIds): string
+{
+    global $db;
+
+    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
+
+    $tags = [];
+    foreach ($categoryIds as $categoryId) {
+        $category = new Categorie($db);
+        if ((int) $categoryId <= 0 || $category->fetch((int) $categoryId) <= 0) {
+            continue;
+        }
+
+        // White text on a dark tag, black on a light one, as the core does
+        $textClass = (!empty($category->color) && colorIsLight($category->color)) ? 'categtextblack' : 'categtextwhite';
+
+        $tag  = '<li class="select2-search-choice-dolibarr noborderoncategories' . (empty($tags) ? ' nomarginleft' : '') . ' ' . $textClass . '" style="background: #' . dol_escape_htmltag($category->color ?: 'bbb') . ';">';
+        $tag .= '<a href="' . DOL_URL_ROOT . '/categories/viewcat.php?id=' . ((int) $category->id) . '&type=' . urlencode((string) $category->type) . '" class="' . $textClass . '">';
+        $tag .= img_picto('', 'category', 'class="paddingright"') . dol_escape_htmltag($category->label);
+        $tag .= '</a></li>';
+
+        $tags[] = $tag;
+    }
+
+    return empty($tags) ? '' : '<div class="select2-container-multi-dolibarr"><ul class="select2-choices-dolibarr">' . implode(' ', $tags) . '</ul></div>';
+}
