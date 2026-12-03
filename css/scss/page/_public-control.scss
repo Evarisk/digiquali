@@ -224,6 +224,11 @@ body.page-public-control {
   border-radius: 12px !important;
   font-size: 15px;
   font-weight: 700;
+
+  // The hover of the Saturne buttons is an inset shadow 2.6em high, shorter than this button: it would leave a band on top
+  &.wpeo-button:hover {
+    box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, .25);
+  }
 }
 
 /* ----- Control list and documents ----- */

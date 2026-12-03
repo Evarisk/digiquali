@@ -567,6 +567,7 @@ PublicActionPlan                               = Interface publique du plan d'ac
 GoToPublicActionPlanPage                       = Voir l'interface publique du plan d'action
 PublicActionPlanDisabled                       = L'interface publique du plan d'action n'est pas activée
 ControlHistoryLink                             = Interface publique contrôle
+OpenPublicControl                              = Interface publique
 EnablePublicControlHistory                     = Afficher l'historique public de contrôle
 EnablePublicControlHistoryDescription          = Permet l'affichage de l'historique de contrôle sur l'interface publique de contrôle
 ShowLastControlFirstOnPublicHistory            = Afficher uniquement le dernier contrôle sur l’interface publique

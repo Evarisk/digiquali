@@ -1,0 +1,45 @@
+// Button under the reference of a controlled object (product, product lot) opening its public control interface.
+// Written a.class: the banner colours every link of its title block (.refid a)
+a.digiquali-public-control-button {
+  display: inline-flex;
+  // On the baseline, not the middle: the letters of the logo fill only the bottom of its square, the check mark the
+  // top, so a centred logo shows its letters under the text. The bottom of an image sits on the baseline
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #f8fbff;
+  color: $color__primary;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  vertical-align: middle;
+  white-space: nowrap;
+  transition: background-color .15s;
+
+  .digiquali-public-control-button__logo {
+    flex-shrink: 0;
+    width: auto;
+    height: 16px;
+  }
+
+  // The theme gives the external link icon a colour of its own
+  .digiquali-public-control-button__external {
+    color: inherit;
+    font-size: 11px;
+    opacity: .7;
+  }
+
+  &:hover {
+    background: rgba($color__primary, .12);
+    color: $color__primary;
+    text-decoration: none;
+  }
+}
+
+// Spacing from the reference (or the label of a product) above it in the banner
+.refidno.digiquali-public-control-banner {
+  padding-top: 8px;
+}

@@ -1,0 +1,63 @@
+// Quick creation of a control from the card of the controlled object (product card): model selector + "+"
+.digiquali-quick-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px 3px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #f8fbff;
+  color: #4a5568;
+  font-size: 13px;
+  vertical-align: middle;
+
+  .digiquali-quick-control__logo {
+    flex-shrink: 0;
+    width: auto;
+    height: 16px;
+    // The letters of the logo fill only the bottom of its square (centre at 67% of the height, the check mark above):
+    // raised by the gap so that the letters, not the square, are centred next to the selector
+    transform: translateY(-17%);
+  }
+
+  .digiquali-quick-control__separator {
+    flex-shrink: 0;
+    color: #cbd5e0;
+    line-height: 1;
+    user-select: none;
+  }
+
+  .select2-container {
+    min-width: 150px;
+    max-width: 250px;
+  }
+
+  .digiquali-quick-control__add {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: $color__primary;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+
+    &:hover {
+      background: rgba($color__primary, .12);
+    }
+  }
+
+  // No model chosen yet: the select is required and its empty choice is invalid, the "+" waits
+  &:has(select:invalid) .digiquali-quick-control__add {
+    background: none;
+    color: #cbd5e0;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
