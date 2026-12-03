@@ -406,12 +406,14 @@ class Control extends SaturneObject
         $sqlwhere = array();
         if (count($filter) > 0) {
             foreach ($filter as $key => $value) {
+                // customsql first, and the type of a key absent from the fields (customsql, t.xxx) read as empty: reading it
+                // raised "Undefined array key" then "Trying to access array offset on null" (#2885)
                 if ($key == 't.rowid') {
                     $sqlwhere[] = $key . '=' . $value;
-                } elseif (in_array($this->fields[$key]['type'], array('date', 'datetime', 'timestamp'))) {
-                    $sqlwhere[] = $key . ' = \'' . $this->db->idate($value) . '\'';
                 } elseif ($key == 'customsql') {
                     $sqlwhere[] = $value;
+                } elseif (in_array($this->fields[$key]['type'] ?? '', array('date', 'datetime', 'timestamp'))) {
+                    $sqlwhere[] = $key . ' = \'' . $this->db->idate($value) . '\'';
                 } elseif (strpos($value, '%') === false) {
                     $sqlwhere[] = $key . ' IN (' . $this->db->sanitize($this->db->escape($value)) . ')';
                 } else {
