@@ -456,7 +456,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 print '</td>';
 
                 print '<td class="center">';
-                if ($object->status < Question::STATUS_LOCKED) {
+                if ($object->status < Question::STATUS_LOCKED && $permissiontoadd) {
                     print '<td class="move-line ui-sortable-handle">';
                     print '</td>';
                     print '<td class="center">';
@@ -472,7 +472,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             }
     }
 
-    if ($object->status < QuestionGroup::STATUS_LOCKED) {
+    if ($object->status < QuestionGroup::STATUS_LOCKED && $permissiontoadd) {
         print '<form method="POST" action="' . $_SERVER["PHP_SELF"] . '">';
         print '<input type="hidden" name="token" value="' . newToken() . '">';
         print '<input type="hidden" name="action" value="add_question">';
@@ -505,6 +505,9 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 
         print '</table>';
         print '</form>';
+        print '</div>';
+    } else {
+        print '</table>';
         print '</div>';
     }
 	print dol_get_fiche_end();
