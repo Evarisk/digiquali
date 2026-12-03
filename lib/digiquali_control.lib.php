@@ -1310,86 +1310,95 @@ function digiquali_delete_public_control_short_urls(CommonObject $object): int
 }
 
 /**
- * Store on its control the photo or the voice message taken with a quick verdict of the public control page
+ * Context of the upload token of the quick verdict of an object
  *
- * The photo becomes the photo of the control, with its thumbs. The voice message goes to the documents of the control.
- * The file is checked on its real type, not on its name: a photo must be an image, a voice message an audio record. A
- * browser records an audio-only WebM or MP4, which the type detection may report as a video: both are kept as audio.
+ * The photos and voice messages of the quick verdict are taken through the Saturne media block before the control
+ * exists: they wait in a folder of this token, one per session and object, see saturne_get_upload_token()
  *
- * @param  Control $control  Control just created
- * @param  string  $postName Name of the file field of the form
- * @param  string  $kind     photo or audio
- * @param  User    $user     User that controls
- * @return int               1 if stored, 0 if nothing was sent, -1 on error
+ * @param  string $objectType Object type, key of saturne_get_objects_metadata()
+ * @param  int    $objectId   Object id
+ * @return string             Upload token context
+ */
+function digiquali_quick_verdict_upload_context(string $objectType, int $objectId): string
+{
+    return 'digiquali_quick_verdict_' . $objectType . '_' . $objectId;
+}
+
+/**
+ * Folder where the medias of the quick verdict of an object wait for their control, relative to the DigiQuali folder
+ *
+ * @param  string $objectType Object type, key of saturne_get_objects_metadata()
+ * @param  int    $objectId   Object id
+ * @return string             Folder
+ */
+function digiquali_quick_verdict_sub_dir(string $objectType, int $objectId): string
+{
+    dol_include_once('/saturne/lib/medias.lib.php');
+
+    return 'control/tmp/' . saturne_get_upload_token(digiquali_quick_verdict_upload_context($objectType, $objectId));
+}
+
+/**
+ * Move the medias of a quick verdict to its control, then forget their waiting folder
+ *
+ * The photos join the photos of the control with their thumbs, the latest one becoming the photo of the control. The
+ * voice messages go to the documents of the control
+ *
+ * @param  Control $control    Control just created
+ * @param  string  $objectType Object type, key of saturne_get_objects_metadata()
+ * @param  int     $objectId   Object id
+ * @param  User    $user       User that controls
+ * @return int                 Number of medias moved, -1 if one could not be
  * @throws Exception
  */
-function digiquali_store_quick_verdict_media(Control $control, string $postName, string $kind, User $user): int
+function digiquali_move_quick_verdict_medias(Control $control, string $objectType, int $objectId, User $user): int
 {
     global $conf;
 
-    if (empty($_FILES[$postName]['tmp_name']) || is_array($_FILES[$postName]['tmp_name'])) {
-        return 0;
-    }
-    if (!empty($_FILES[$postName]['error']) || !getDolGlobalString('MAIN_UPLOAD_DOC')) {
-        return -1;
-    }
-
     require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
-    require_once DOL_DOCUMENT_ROOT . '/core/lib/images.lib.php';
+    dol_include_once('/saturne/lib/medias.lib.php');
 
-    $tmpName  = $_FILES[$postName]['tmp_name'];
-    $finfo    = new finfo(FILEINFO_MIME_TYPE);
-    $mimeType = (string) $finfo->file($tmpName);
-
+    $subDir     = digiquali_quick_verdict_sub_dir($objectType, $objectId);
     $controlDir = $conf->digiquali->multidir_output[$conf->entity] . '/control/' . dol_sanitizeFileName($control->ref);
-    $baseName   = 'quick_verdict_' . dol_print_date(dol_now(), 'dayhourlog', 'tzuser');
 
-    if ($kind == 'photo') {
-        $extension = dol_strtolower(pathinfo((string) $_FILES[$postName]['name'], PATHINFO_EXTENSION));
-        if (strpos($mimeType, 'image/') !== 0 || $mimeType === 'image/svg+xml' || image_format_supported('photo.' . $extension) < 0) {
-            return -1;
-        }
-        $targetDir = $controlDir . '/photos';
-    } else {
-        $audioExtensions = [
-            'audio/webm'  => 'webm',
-            'video/webm'  => 'webm',
-            'audio/ogg'   => 'ogg',
-            'video/ogg'   => 'ogg',
-            'audio/mp4'   => 'm4a',
-            'audio/x-m4a' => 'm4a',
-            'video/mp4'   => 'm4a',
-            'audio/mpeg'  => 'mp3',
-            'audio/wav'   => 'wav',
-            'audio/x-wav' => 'wav'
-        ];
-        if (!isset($audioExtensions[$mimeType])) {
-            return -1;
-        }
-        $extension = $audioExtensions[$mimeType];
-        $targetDir = $controlDir;
-    }
+    $moved       = 0;
+    $error       = 0;
+    $latestPhoto = '';
 
-    if (!dol_is_dir($targetDir) && dol_mkdir($targetDir) < 0) {
-        return -1;
-    }
-
-    $fileName = $baseName . '.' . $extension;
-    $result   = dol_move_uploaded_file($tmpName, $targetDir . '/' . $fileName, 0, 0, $_FILES[$postName]['error'], 0, $postName);
-    if (!is_int($result) || $result <= 0) {
-        return -1;
-    }
-
-    if ($kind == 'photo') {
-        foreach (['mini', 'small', 'medium', 'large'] as $size) {
-            saturne_vignette($targetDir . '/' . $fileName, getDolGlobalInt('SATURNE_MEDIA_MAX_WIDTH_' . dol_strtoupper($size)), getDolGlobalInt('SATURNE_MEDIA_MAX_HEIGHT_' . dol_strtoupper($size)), '_' . $size);
+    // Most recent first: the first photo met becomes the photo of the control
+    foreach (saturne_get_media_files('digiquali', $subDir, '', '', ['sort_order' => 'desc']) as $file) {
+        $targetDir = $file['type'] == 'image' ? $controlDir . '/photos' : $controlDir;
+        if (!dol_is_dir($targetDir)) {
+            dol_mkdir($targetDir);
         }
 
-        $control->photo = $fileName;
-        if ($control->setValueFrom('photo', $fileName, '', null, 'text', '', $user) < 0) {
-            return -1;
+        if (!dol_move($file['fullname'], $targetDir . '/' . $file['name'], '0', 1, 0, 0)) {
+            $error++;
+            continue;
+        }
+
+        // The thumbs stay in the waiting folder: built again next to the photo, as the media block does
+        if ($file['type'] == 'image') {
+            foreach (['mini', 'small', 'medium', 'large'] as $size) {
+                saturne_vignette($targetDir . '/' . $file['name'], getDolGlobalInt('SATURNE_MEDIA_MAX_WIDTH_' . dol_strtoupper($size)), getDolGlobalInt('SATURNE_MEDIA_MAX_HEIGHT_' . dol_strtoupper($size)), '_' . $size);
+            }
+            if ($latestPhoto === '') {
+                $latestPhoto = $file['name'];
+            }
+        }
+
+        $moved++;
+    }
+
+    if ($latestPhoto !== '') {
+        $control->photo = $latestPhoto;
+        if ($control->setValueFrom('photo', $latestPhoto, '', null, 'text', '', $user) < 0) {
+            $error++;
         }
     }
 
-    return 1;
+    // A media that could not be moved stays in the folder: it is removed with it, the user is told
+    saturne_invalidate_upload_token(digiquali_quick_verdict_upload_context($objectType, $objectId), 'digiquali', 'control/tmp');
+
+    return $error > 0 ? -1 : $moved;
 }
