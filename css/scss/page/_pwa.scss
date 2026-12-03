@@ -129,6 +129,11 @@ body.template-pwa {
 }
 
 /* ----- Dashboard ----- */
+/* The "install the application" banner of Saturne opens the home screen, above the counters */
+.pwa-home .saturne-pwa-install {
+  margin-bottom: 12px;
+}
+
 .pwa-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
