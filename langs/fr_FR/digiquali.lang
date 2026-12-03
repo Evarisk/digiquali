@@ -35,6 +35,10 @@ EnableDigiquali                    = Veuillez activer le module DigiQuali pour a
 # Config page - Page d'administration
 #
 
+# Tab groups - Groupes d'onglets
+TabGroupQuestions              = Questions
+TabGroupControls               = Contrôles
+
 # Sheet - Modèle de contrôle
 GenerateMainSheetCategories    = Génération des catégories principales du modèle de contrôle
 MainSheetCategoriesDescription = Cette option permet la génération des catégories principales du modèle de contrôle. <br> Les catégories créées seront : <ul><li>Contrôle</li><ul><li>Qualité</li><ul><li>Hygiène et Sécurité</li><ul><li>Trousses de premier secours</li></ul></ul><li>Matériels</li><ul><li>Masque</li></ul><li>Véhicules</li><ul><li>Voiture</li><li>Véhicule industriel</li></ul></ul></ul>

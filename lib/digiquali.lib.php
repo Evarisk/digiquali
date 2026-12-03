@@ -102,5 +102,18 @@ function digiquali_admin_prepare_head(): array
 
     complete_head_from_modules($conf, $langs, null, $head, $h, 'digiquali@digiquali', 'remove');
 
-    return $head;
+    // One tab per group (#2911); the settings, public interface, documents, PWA and about tabs go in the group that
+    // Saturne gives every module
+    return saturne_admin_head_set_groups($head, [
+        'questions' => [
+            'label' => $langs->trans('TabGroupQuestions'),
+            'picto' => 'fas fa-question',
+            'tabs'  => ['question', 'questiongroup', 'answer'],
+        ],
+        'controls' => [
+            'label' => $langs->trans('TabGroupControls'),
+            'picto' => 'fas fa-tasks',
+            'tabs'  => ['sheet', 'control', 'survey', 'mapping'],
+        ],
+    ]);
 }
