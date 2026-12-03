@@ -127,7 +127,7 @@ if (empty($reshook)) {
 	if (empty($backtopage) || ($cancel && empty($id))) {
 		if (empty($backtopage) || ($cancel && strpos($backtopage, '__ID__'))) {
 			if (empty($id) && (($action != 'add' && $action != 'create') || $cancel)) $backtopage = $backurlforlist;
-			else $backtopage = dol_buildpath('/digiquali/view/question/question_card.php', 1).'?id='.($id > 0 ? $id : '__ID__') . ($sheetId ? '&sheet_id=' . $sheetId : '');
+			else $backtopage = dol_buildpath('/digiquali/view/question/question_card.php', 1).'?id='.($id > 0 ? $id : '__ID__') . ($sheetId ? '&sheet_id=' . $sheetId : '') . ($questionGroupId ? '&question_group_id=' . $questionGroupId : '');
 		}
 	}
 
