@@ -567,6 +567,7 @@ PublicActionPlan                               = Public interface of the action 
 GoToPublicActionPlanPage                       = Go to the public action plan page
 PublicActionPlanDisabled                       = The public interface of the action plan is not enabled
 ControlHistoryLink                             = Public control interface
+OpenPublicControl                              = Public interface
 EnablePublicControlHistory                     = Show the public control history
 EnablePublicControlHistoryDescription          = Allows the control history to be shown on the public control interface
 ShowLastControlFirstOnPublicHistory            = Show only the last control on the public interface

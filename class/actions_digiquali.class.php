@@ -165,6 +165,15 @@ class ActionsDigiquali
             $this->resprints = $out;
         }
 
+        // The public interface button of the banner (formDolBanner) and the quick control creator of the product card
+        // (formObjectOptions) are styled by the DigiQuali stylesheet, which a native page does not load
+        if (preg_match('/\b(productcard|productlotcard)\b/', $parameters['context'])) {
+            dol_include_once('/saturne/lib/asset.lib.php');
+
+            $this->resprints = '<!-- Includes CSS added by module digiquali -->';
+            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . saturne_asset_full_url('/digiquali/css/digiquali.min.css') . '">';
+        }
+
         return 0; // or return 1 to replace standard code
     }
 
@@ -225,6 +234,9 @@ class ActionsDigiquali
     {
         global $langs;
 
+        // The core does not empty the output between two hooks: what addHtmlHeader printed in the head would be printed again here
+        $this->resprints = '';
+
         if (preg_match('/digiqualiview|digiqualistandardagenda|digiqualielementdocument|digiqualielementagenda/', $parameters['context'])) {
             require_once __DIR__ . '/../class/digiqualielement.class.php';
 
@@ -266,12 +278,17 @@ class ActionsDigiquali
      *
      * @param  array       $parameters Hook metadata (context, etc...)
      * @param  object|null $object     Current object
+     * @param  string|null $action     Current action (create, edit or empty on the view of the card)
      * @return int                     0 < on error, 0 on success, 1 to replace standard code
      * @throws Exception
      */
-    public function formObjectOptions(array $parameters, ?object $object): int
+    public function formObjectOptions(array $parameters, ?object $object, ?string $action = ''): int
     {
         global $conf, $extrafields, $langs;
+
+        // The core does not empty the output between two hooks: what an earlier one left (the stylesheet of the
+        // product card) would be printed in the field table
+        $this->resprints = '';
 
         // Public ticket page: the core passes an ActionsTicket, not a Dolibarr element, nothing to add
         if (!is_object($object) || empty($object->element)) {
@@ -300,11 +317,86 @@ class ActionsDigiquali
             }
         }
 
-        if (strpos($parameters['context'], 'productlotcard') !== false) {
+        // The extrafield only reserves the row, the link is computed. On a product, only once the module has added it
+        // (reactivation or link setup), the first display creating the short URL
+        if (preg_match('/\bproductlotcard\b|\bproductcard\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
             $object->array_options['options_control_history_link'] = $this->getPublicControlHistoryLink($object);
         }
 
+        // On the view of the product card only: the creation and edit forms call this hook too
+        if (preg_match('/\bproductcard\b/', $parameters['context']) && $object->element == 'product' && $object->id > 0 && !in_array($action, ['create', 'edit'], true)) {
+            $this->resprints = $this->getQuickControlCreator($object, 'product', $objectsMetadata['product'] ?? []);
+        }
+
         return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Overloading the formDolBanner function : replacing the parent's function with the one below
+     *
+     * @param  array       $parameters Hook metadata (context, etc...), morehtmlref by reference
+     * @param  object|null $object     Object of the banner
+     * @return int                     0 < on error, 0 on success, 1 to replace standard code
+     * @throws Exception
+     */
+    public function formDolBanner(array $parameters, ?object $object): int
+    {
+        global $extrafields, $langs;
+
+        // The core appends the output of the hook to the reference: what an earlier hook left must not land there
+        $this->resprints = '';
+
+        // A button next to the reference opens the public interface, the objects that have one carrying its extrafield
+        if ($object instanceof CommonObject && $object->id > 0 && preg_match('/\b(productcard|productlotcard)\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
+            $langs->load('digiquali@digiquali');
+
+            // On a line of its own under the reference, after what the card already stacks there (the label of a product)
+            $button  = '<div class="refidno digiquali-public-control-banner">';
+            $button .= '<a class="digiquali-public-control-button" href="' . dol_escape_htmltag($this->getPublicControlHistoryUrl($object)) . '" target="_blank" title="' . dol_escape_htmltag($langs->trans('PublicControl')) . '">';
+            $button .= '<img class="digiquali-public-control-button__logo" src="' . dol_buildpath('/digiquali/img/digiquali_color.svg', 1) . '" alt="DigiQuali">';
+            $button .= $langs->trans('OpenPublicControl');
+            $button .= '<i class="fas fa-external-link-alt digiquali-public-control-button__external"></i>';
+            $button .= '</a>';
+            $button .= '</div>';
+
+            $parameters['morehtmlref'] .= $button;
+        }
+
+        return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Quick creation of a control from the card of the controlled object: a row of the field table with the control
+     * models linked to the object type and a "+" that creates the control at once, as on the vehicle card of DoliCar
+     *
+     * @param  CommonObject $object         Controlled object
+     * @param  string       $objectType     Key of the object type in the Saturne metadata and in the models links, e.g. product
+     * @param  array        $objectMetadata Saturne metadata of the object type (post_name, link_name)
+     * @return string                       Table row, empty when the link is disabled, the user cannot create a control or no model is linked
+     * @throws Exception
+     */
+    protected function getQuickControlCreator(CommonObject $object, string $objectType, array $objectMetadata): string
+    {
+        global $langs, $user;
+
+        if (empty($objectMetadata) || !getDolGlobalInt('DIGIQUALI_SHEET_LINK_' . dol_strtoupper($objectType)) || !$user->hasRight('digiquali', 'control', 'write')) {
+            return '';
+        }
+
+        require_once __DIR__ . '/sheet.class.php';
+
+        // Locked models only: the control card refuses the others
+        $sheet              = new Sheet($this->db);
+        $quickControlSheets = $sheet->fetchAll('ASC', 'label', 0, 0, ['customsql' => "t.type = 'control' AND t.status = " . Sheet::STATUS_LOCKED . " AND t.element_linked LIKE '%\"" . $this->db->escape($objectType) . "\"%'"]);
+        if (!is_array($quickControlSheets) || empty($quickControlSheets)) {
+            return '';
+        }
+
+        $quickControlMetadata = $objectMetadata;
+
+        ob_start();
+        include __DIR__ . '/../core/tpl/control/control_quick_create.tpl.php';
+        return ob_get_clean();
     }
 
     /**
@@ -933,11 +1025,24 @@ class ActionsDigiquali
      */
     public function printFieldListValue(array $parameters): int
     {
+        global $extrafields;
+
+        $listedObject = null;
         if (strpos($parameters['context'], 'product_lotlist') !== false) {
-            $out = $this->getPublicControlHistoryLink($parameters['object']); ?>
+            $listedObject = $parameters['object'];
+        } elseif (preg_match('/\bproductservicelist\b/', $parameters['context']) && !empty($parameters['obj']->rowid) && !empty($parameters['arrayfields']['ef.control_history_link']['checked'])) {
+            // The product list passes the row only: its id is all the link needs
+            require_once DOL_DOCUMENT_ROOT . '/product/class/product.class.php';
+
+            $listedObject     = new Product($this->db);
+            $listedObject->id = (int) $parameters['obj']->rowid;
+        }
+
+        if ($listedObject !== null && isset($extrafields->attributes[$listedObject->table_element]['label']['control_history_link'])) {
+            $out = $this->getPublicControlHistoryLink($listedObject); ?>
             <script>
                 var outJS             = <?php echo json_encode($out); ?>;
-                var publicControlCell = $('.liste > tbody > tr.oddeven').find('td[data-key="product_lot.control_history_link"]').last();
+                var publicControlCell = $('.liste > tbody > tr.oddeven').find('td[data-key="<?php echo $listedObject->table_element; ?>.control_history_link"]').last();
                 publicControlCell.html(outJS);
             </script>
             <?php

@@ -183,7 +183,8 @@ function digiquali_get_linked_object_extrafield_definitions(): array
             'list'           => 5,
             'langfile'       => 'digiquali@digiquali',
             'enabled'        => '$conf->digiquali->enabled',
-            'object_types'   => ['productlot']
+            // A product managed without lots has its own public history, like a lot
+            'object_types'   => ['productlot', 'product']
         ]
     ];
 }
