@@ -987,7 +987,8 @@ class Sheet extends SaturneObject
                     $out .= '      </div>';
                     $out .= '    </a>';
                     $out .= '    <div class="add-object-container">';
-                    $out .= '      <a id="newQuestion" href="' . $questionCardUrl . '?action=create&sheet_id=' . $this->id . '">';
+                    // The question is created inside this group, not at the root of the sheet
+                    $out .= '      <a id="newQuestion" href="' . $questionCardUrl . '?action=create&sheet_id=' . $this->id . '&question_group_id=' . $questionOrGroup->id . '">';
                     $out .= '        <div class="wpeo-button button-square-30 wpeo-tooltip-event" data-direction="bottom" data-color="light" aria-label="' . $langs->trans('NewQuestion') . '">';
                     $out .= '          <strong>' . $modQuestion->prefix . '</strong><span class="button-add animated fas fa-plus-circle"></span>';
                     $out .= '        </div>';

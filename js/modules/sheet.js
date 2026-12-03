@@ -78,10 +78,11 @@ window.digiquali.sheet.event = function() {
 };
 
 /**
- * Restore the collapsed/expanded state of the navigation tree groups from localStorage.
+ * Restore the collapsed/expanded state of the navigation tree groups from localStorage,
+ * and open the group of the selected question.
  *
  * @since   21.2.0
- * @version 23.1.1
+ * @version 23.5.0
  *
  * @return {void}
  */
@@ -95,6 +96,12 @@ window.digiquali.sheet.restoreTreeState = function() {
       window.digiquali.sheet.setGroupInTreeOpened($(this), savedState[groupId]);
     }
   });
+
+  // The group of the selected question is opened, otherwise a question just created in a closed group stays hidden
+  const selectedQuestion = $('.question-and-group-tree .sub-questions .question-item.selected');
+  if (selectedQuestion.length) {
+    window.digiquali.sheet.setGroupInTreeOpened(selectedQuestion.closest('.sub-questions').prev('.group-item'), true);
+  }
 };
 
 /**
