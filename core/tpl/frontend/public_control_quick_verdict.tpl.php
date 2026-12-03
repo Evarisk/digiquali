@@ -25,42 +25,44 @@
 /**
  * The following vars must be defined:
  * Variable : $langs, $linkedObject, $quickVerdictSheet, $quickVerdictFromType, $quickVerdictSubDir
- */ ?>
+ */
 
-<div class="public-control-quick-verdict">
-    <div class="public-control-quick-verdict__header">
-        <div class="public-control-quick-verdict__title"><?php echo $langs->transnoentities('QuickVerdict'); ?></div>
-        <div class="public-control-quick-verdict__sheet"><i class="fas fa-list"></i> <?php echo dol_escape_htmltag($quickVerdictSheet->label ?: $quickVerdictSheet->ref); ?></div>
-    </div>
+// A section of the page like the next control: its title, then a card ?>
+<div class="pwa-section">
+    <h2 class="pwa-section-title">
+        <i class="fas fa-bolt"></i> <?php echo $langs->transnoentities('QuickVerdict'); ?>
+        <span class="public-control-quick-verdict__sheet"><i class="fas fa-list"></i> <?php echo dol_escape_htmltag($quickVerdictSheet->label ?: $quickVerdictSheet->ref); ?></span>
+    </h2>
 
-    <?php // The Saturne media block sends each photo and voice message at once: it sits outside the form, which would post its file fields again ?>
-    <div class="public-control-quick-verdict__medias">
-        <?php echo saturne_render_media_block('digiquali', $quickVerdictSubDir, 'quick-verdict', '', ['show_photo' => true, 'show_audio' => true, 'show_gallery' => true, 'show_upload' => true]);
-        // The block hands each photo over to the Saturne editor before sending it
-        echo saturne_photo_editor_modal(); ?>
-    </div>
-
-    <?php // Once created, the control opens on the answer screen of the PWA, which then brings back to this page ?>
-    <form class="public-control-quick-verdict__form" method="POST" action="<?php echo dol_buildpath('/digiquali/view/frontend/pwa_control_create.php', 1); ?>">
-        <input type="hidden" name="token" value="<?php echo newToken(); ?>">
-        <input type="hidden" name="action" value="quickverdict">
-        <input type="hidden" name="fromtype" value="<?php echo dol_escape_htmltag($quickVerdictFromType); ?>">
-        <input type="hidden" name="fromid" value="<?php echo (int) $linkedObject->id; ?>">
-        <input type="hidden" name="backtopage" value="<?php echo dol_escape_htmltag($_SERVER['REQUEST_URI']); ?>">
-
-        <textarea name="quick_verdict_comment" class="public-control-quick-verdict__comment" rows="2" placeholder="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>"></textarea>
-
-        <div class="public-control-quick-verdict__buttons">
-            <button type="submit" name="verdict" value="ok" class="public-control-quick-verdict__button public-control-quick-verdict__button--ok">
-                <i class="fas fa-check"></i>
-                <span><?php echo $langs->transnoentities('QuickVerdictOk'); ?></span>
-            </button>
-            <button type="submit" name="verdict" value="ko" class="public-control-quick-verdict__button public-control-quick-verdict__button--ko">
-                <i class="fas fa-times"></i>
-                <span><?php echo $langs->transnoentities('QuickVerdictKo'); ?></span>
-            </button>
+    <div class="public-control-quick-verdict">
+        <?php // The Saturne media block sends each photo and voice message at once: it sits outside the form, which would post its file fields again ?>
+        <div class="public-control-quick-verdict__medias">
+            <?php echo saturne_render_media_block('digiquali', $quickVerdictSubDir, 'quick-verdict', '', ['show_photo' => true, 'show_audio' => true, 'show_gallery' => true, 'show_upload' => true]);
+            // The block hands each photo over to the Saturne editor before sending it
+            echo saturne_photo_editor_modal(); ?>
         </div>
 
-        <div class="public-control-quick-verdict__help"><?php echo $langs->transnoentities('QuickVerdictHelp'); ?></div>
-    </form>
+        <?php // Once created, the control opens on the answer screen of the PWA, which then brings back to this page ?>
+        <form class="public-control-quick-verdict__form" method="POST" action="<?php echo dol_buildpath('/digiquali/view/frontend/pwa_control_create.php', 1); ?>">
+            <input type="hidden" name="token" value="<?php echo newToken(); ?>">
+            <input type="hidden" name="action" value="quickverdict">
+            <input type="hidden" name="fromtype" value="<?php echo dol_escape_htmltag($quickVerdictFromType); ?>">
+            <input type="hidden" name="fromid" value="<?php echo (int) $linkedObject->id; ?>">
+            <input type="hidden" name="backtopage" value="<?php echo dol_escape_htmltag($_SERVER['REQUEST_URI']); ?>">
+
+            <textarea name="quick_verdict_comment" class="public-control-quick-verdict__comment" rows="2" placeholder="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>"></textarea>
+
+            <?php // Worded as the status above: the verdict the control will carry ?>
+            <div class="public-control-quick-verdict__buttons">
+                <button type="submit" name="verdict" value="ok" class="public-control-quick-verdict__button public-control-quick-verdict__button--ok">
+                    <i class="fas fa-check"></i> <?php echo $langs->transnoentities('ControlStatusOk'); ?>
+                </button>
+                <button type="submit" name="verdict" value="ko" class="public-control-quick-verdict__button public-control-quick-verdict__button--ko">
+                    <i class="fas fa-times"></i> <?php echo $langs->transnoentities('ControlStatusKo'); ?>
+                </button>
+            </div>
+
+            <div class="public-control-quick-verdict__help"><?php echo $langs->transnoentities('QuickVerdictHelp'); ?></div>
+        </form>
+    </div>
 </div>

@@ -174,9 +174,20 @@ body.page-public-control {
   color: $pwa-muted;
 }
 
-/* ----- Quick verdict: photos and voice messages (Saturne media block), comment and the big OK / KO buttons ----- */
+/* ----- Quick verdict: a section of the page, its card holds the medias (Saturne block), the comment and OK / KO ----- */
+// The sheet sits on the title line, muted, like a detail of the next control
+.public-control-quick-verdict__sheet {
+  overflow: hidden;
+  min-width: 0;
+  margin-left: auto;
+  color: $pwa-muted;
+  font-size: 13px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .public-control-quick-verdict {
-  margin-top: 12px;
   padding: 14px;
   border-radius: 14px;
   background: $pwa-card-bg;
@@ -199,32 +210,24 @@ body.page-public-control {
   }
 }
 
-.public-control-quick-verdict__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin-bottom: 12px;
-}
-
-.public-control-quick-verdict__title {
-  font-size: 17px;
-  font-weight: 700;
-  color: $pwa-text;
-}
-
-.public-control-quick-verdict__sheet {
-  font-size: 13px;
-  color: $pwa-muted;
-}
-
 // The photo and audio parts of the Saturne block side by side, as on the answer screen
 .public-control-quick-verdict__medias {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+
+  // The Saturne block keeps a spacing meant for a list of questions (audio padding, gap under the hidden upload
+  // options of the photos): on top of a card, it pushed the row down and set the photos lower than the microphone
+  .linked-medias {
+    gap: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .saturne-audio-controls {
+    margin-top: 0;
+  }
 }
 
 .public-control-quick-verdict__comment {
@@ -237,40 +240,35 @@ body.page-public-control {
   border-radius: 10px;
   color: $pwa-text;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   resize: vertical;
 }
+
 .public-control-quick-verdict__buttons {
   display: flex;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 12px;
 }
 
+// The size of the new control button of the page, in the colors of the status
 .public-control-quick-verdict__button {
   display: flex;
   flex: 1 1 0;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 150px;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 12px;
   color: #fff;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: .04em;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-  transition: transform .1s, box-shadow .1s;
 
-  i {
-    font-size: 56px;
-  }
-
-  &:active {
-    transform: scale(.97);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  &:hover {
+    box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, .15);
   }
 
   &--ok {
@@ -283,7 +281,7 @@ body.page-public-control {
 }
 
 .public-control-quick-verdict__help {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 12px;
   color: $pwa-muted;
   text-align: center;
