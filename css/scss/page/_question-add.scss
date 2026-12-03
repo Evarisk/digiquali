@@ -19,8 +19,11 @@
 
 // Under 570px, eldy forces the rows and cells of a card to 40px (height: 40px !important): the media cell being a flex box,
 // these 40px become its real height and the photo buttons overflow onto the next row. The rule must also match the media
-// row of a control or survey card, whose .question-table is on the tr and not on the table (#2341)
+// row of a control or survey card, whose .question-table is on the tr and not on the table (#2341), and the photo OK / KO
+// rows of a question
 div.tabBar table.border tr.linked-medias,
-div.tabBar table.border tr.linked-medias .linked-medias-list {
+div.tabBar table.border tr.linked-medias .linked-medias-list,
+div.tabBar table.border tr.question-photo-row,
+div.tabBar table.border tr.question-photo-row .linked-medias-list {
   height: auto !important;
 }
