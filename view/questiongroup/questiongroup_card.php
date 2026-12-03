@@ -126,15 +126,18 @@ if (empty($reshook)) {
 		$backtopage .= '#answerList';
 	}
 
-    if ($action == 'add_question') {
+    if ($action == 'add_question' && $permissiontoadd) {
         $questionIds = GETPOST('questionId', 'array');
         if (is_array($questionIds) && !empty($questionIds)) {
             foreach ($questionIds as $questionId) {
-                $object->addQuestion($questionId);
+                if ((int) $questionId > 0) {
+                    $object->addQuestion((int) $questionId);
+                }
             }
         }
 
         header('Location: ' . $_SERVER['PHP_SELF'] . '?id=' . $object->id  . ($sheetId ? '&sheet_id=' . $sheetId : ''));
+        exit;
     }
 
 	if ($action == 'moveLine' && $permissiontoadd) {
