@@ -250,21 +250,20 @@ body.page-public-control {
   margin-top: 12px;
 }
 
-// The size of the new control button of the page, in the colors of the status
+// The height of the new control button of the page, in the colors of the status, an icon each: compliant answered
+// (double check), compliant left empty (check, outlined), not compliant answered (cross)
 .public-control-quick-verdict__button {
   display: flex;
   flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   min-width: 0;
-  padding: 12px;
-  border: 0;
+  padding: 10px;
+  border: 2px solid transparent;
   border-radius: 12px;
   color: #fff;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
   cursor: pointer;
 
   &:hover {
@@ -273,6 +272,16 @@ body.page-public-control {
 
   &--ok {
     background: $public-control-ok;
+  }
+
+  &--ok-blank {
+    border-color: $public-control-ok;
+    background: $pwa-card-bg;
+    color: $public-control-ok;
+
+    &:hover {
+      box-shadow: inset 0 0 0 100vmax rgba($public-control-ok, .08);
+    }
   }
 
   &--ko {

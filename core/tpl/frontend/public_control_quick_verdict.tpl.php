@@ -52,14 +52,20 @@
 
             <textarea name="quick_verdict_comment" class="public-control-quick-verdict__comment" rows="2" placeholder="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>"></textarea>
 
-            <?php // Worded as the status above: the verdict the control will carry ?>
+            <?php // Icons only, the label in the tooltip and for screen readers: compliant with its OK / KO questions
+            // answered, compliant with nothing answered, not compliant with its OK / KO questions answered
+            $quickVerdictButtons = [
+                'ok'      => ['icon' => 'fa-check-double', 'class' => 'ok', 'label' => 'QuickVerdictOkPrefilled'],
+                'okblank' => ['icon' => 'fa-check', 'class' => 'ok-blank', 'label' => 'QuickVerdictOkBlank'],
+                'ko'      => ['icon' => 'fa-times', 'class' => 'ko', 'label' => 'QuickVerdictKoPrefilled']
+            ]; ?>
             <div class="public-control-quick-verdict__buttons">
-                <button type="submit" name="verdict" value="ok" class="public-control-quick-verdict__button public-control-quick-verdict__button--ok">
-                    <i class="fas fa-check"></i> <?php echo $langs->transnoentities('ControlStatusOk'); ?>
-                </button>
-                <button type="submit" name="verdict" value="ko" class="public-control-quick-verdict__button public-control-quick-verdict__button--ko">
-                    <i class="fas fa-times"></i> <?php echo $langs->transnoentities('ControlStatusKo'); ?>
-                </button>
+                <?php foreach ($quickVerdictButtons as $quickVerdictValue => $quickVerdictButton) {
+                    $quickVerdictLabel = dol_escape_htmltag($langs->transnoentities($quickVerdictButton['label'])); ?>
+                    <button type="submit" name="verdict" value="<?php echo $quickVerdictValue; ?>" class="public-control-quick-verdict__button public-control-quick-verdict__button--<?php echo $quickVerdictButton['class']; ?>" title="<?php echo $quickVerdictLabel; ?>" aria-label="<?php echo $quickVerdictLabel; ?>">
+                        <i class="fas <?php echo $quickVerdictButton['icon']; ?>"></i>
+                    </button>
+                <?php } ?>
             </div>
 
             <div class="public-control-quick-verdict__help"><?php echo $langs->transnoentities('QuickVerdictHelp'); ?></div>
