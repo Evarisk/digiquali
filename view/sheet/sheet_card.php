@@ -998,17 +998,10 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 	// Default control tags
 	if (!empty($conf->categorie->enabled)) {
 		print '<tr><td>' . img_picto('', 'category', 'class="paddingrightonly"') . $langs->trans('DefaultControlTags') . '</td><td>';
-		$defaultControlTagIds = json_decode($object->default_control_tags ?? '[]', true) ?: [];
-		if (!empty($defaultControlTagIds)) {
-			$tmpCategory = new Categorie($db);
-			foreach ($defaultControlTagIds as $catId) {
-				if ($tmpCategory->fetch($catId) > 0) {
-					print '<span class="noborderoncategories" ' . $tmpCategory->getHtmlColor() . '>' . $tmpCategory->getNomUrl(1) . '</span> ';
-				}
-			}
-		} else {
-			print '<span class="opacitymedium">' . $langs->trans('None') . '</span>';
-		}
+		// Shown as the tags of the sheet above: Categorie has no getHtmlColor(), its call ended the page in a fatal error
+		$defaultControlTagIds  = json_decode($object->default_control_tags ?? '[]', true) ?: [];
+		$defaultControlTagList = is_array($defaultControlTagIds) ? digiquali_show_category_list($defaultControlTagIds) : '';
+		print $defaultControlTagList !== '' ? $defaultControlTagList : '<span class="opacitymedium">' . $langs->trans('None') . '</span>';
 		print '</td></tr>';
 
 		// Show tags on control
