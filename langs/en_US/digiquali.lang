@@ -921,6 +921,19 @@ AnswerWizardRemaining     = %s unanswered question(s)
 AnswerWizardValidateTitle = Finish and validate?
 AnswerWizardValidateText  = You answered %s question(s) out of %s. Once validated, the answers can no longer be changed.
 
+# End of a control on the PWA : verdict, signature, lock
+PwaControlVerdictTitle           = Control verdict
+PwaControlFit                    = Fit
+PwaControlUnfit                  = Unfit
+PwaControlFitTitle               = Fit control?
+PwaControlUnfitTitle             = Unfit control?
+PwaControlVerdictText            = You answered %s question(s) out of %s. The control will be locked: it will show on the public interface and can no longer be changed.
+PwaControlOtherSignaturesPending = Other attendants have not signed yet: the control will stay validated, to be locked from its card once they have signed.
+PwaControlYourSignature          = Your signature
+PwaControlValidateAndLock        = Validate and lock
+PwaControlLocked                 = Control locked: it shows on the public interface.
+PwaControlNotLockedYet           = Control validated with its verdict, not locked yet. Still to do:
+
 # Collect sessions of surveys
 SurveyAnswersExportCsv                  = Export the answers (CSV)
 SurveyAnswersExportRespondent           = Survey

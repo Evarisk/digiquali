@@ -21,8 +21,9 @@
  * \brief   PWA mobile screen to answer the questions of a control or a survey.
  *
  * Same wizard as the public QR page, wrapped in the PWA chrome. Answers are saved on the
- * fly; "Finish" only saves and goes back to the list, validating a control stays an
- * explicit back-office action.
+ * fly. A control ends with its verdict (fit / unfit) : it is then validated, signed by the
+ * user when needed and locked, so that it shows on the public page of its object.
+ * Without the right to set a verdict, "Finish" only validates it.
  */
 
 // Load DigiQuali environment
@@ -79,12 +80,19 @@ $object->fetch($id);
 $permissionToRead  = $user->hasRight('digiquali', $objectType, 'read');
 $permissionToWrite = $user->hasRight('digiquali', $objectType, 'write');
 
+// A control ends with its verdict, as on its card : the signature of the user and the lock come with it
+$permissionToSetVerdict = $objectType == 'control' && !empty($permissionToWrite) && $user->hasRight('digiquali', 'control', 'setverdict');
+
 if (empty($permissionToRead)) {
     accessforbidden();
 }
 if ($object->id <= 0) {
     accessforbidden($langs->trans('ErrorRecordNotFound'));
 }
+
+// The verdict is given at the end of a draft control, the one a quick verdict of the public page created included : the
+// choice made at the end replaces it. A control validated without verdict is finished the same way
+$canSetVerdict = $permissionToSetVerdict && ($object->status == $object::STATUS_DRAFT || ($object->status == $object::STATUS_VALIDATED && empty($object->verdict)));
 
 // A collect session is the template of its responses and is never answered, nor is a response once its session is
 // closed (see lib/digiquali_survey.lib.php) : both are shown read only, and nothing posted here changes them
@@ -105,7 +113,11 @@ if ($objectType == 'survey') {
 if ($action == 'save' && !empty($permissionToWrite)) {
     // Handles both the per-answer autosave and the full form submit. It never validates the
     // object: that only happens when $_POST['public_interface'] is set, which this page never sends.
-    require_once __DIR__ . '/../../core/tpl/digiquali_answers_save_action.tpl.php';
+    // A validated control only receives its verdict here : its answers stay the ones it was validated with
+    $isAutoSave = false;
+    if ($objectType != 'control' || $object->status == $object::STATUS_DRAFT) {
+        require_once __DIR__ . '/../../core/tpl/digiquali_answers_save_action.tpl.php';
+    }
 
     // $isAutoSave is set by the template above. A real submit means the user is done: without
     // this the page would simply redraw itself, which looks like the button did nothing since
@@ -122,7 +134,25 @@ if ($action == 'save' && !empty($permissionToWrite)) {
             $object->call_trigger(dol_strtoupper($object->element) . '_SAVEANSWER', $user);
         }
 
-        setEventMessages($langs->trans('AnswerSaved'), []);
+        // Verdict chosen at the end of the control : it is signed and locked in the same go, so that it shows on the
+        // public page of its object right away
+        $verdict = GETPOSTINT('verdict');
+        if ($canSetVerdict && in_array($verdict, [1, 2], true) && $object->status == $object::STATUS_VALIDATED) {
+            $finishResult = digiquali_pwa_finish_control($object, $user, $verdict, GETPOST('controller_signature', 'none'));
+            if (!empty($finishResult['locked'])) {
+                setEventMessages($langs->trans('PwaControlLocked'), []);
+            } elseif (!empty($finishResult['blockers'])) {
+                $lockStepsLeft = array_map(function ($blocker) use ($langs) {
+                    return $langs->transnoentities($blocker);
+                }, $finishResult['blockers']);
+                setEventMessages($langs->trans('PwaControlNotLockedYet') . ' ' . implode(', ', $lockStepsLeft), [], 'warnings');
+            } else {
+                setEventMessages($finishResult['error'], [], 'errors');
+            }
+        } else {
+            setEventMessages($langs->trans('AnswerSaved'), []);
+        }
+
         header('Location: ' . $pwaBackUrl);
         exit;
     }
@@ -149,6 +179,13 @@ $help_url = 'FR:Module_DigiQuali';
 // JS and its CSS: without saturne.min.css the linked photos render unconstrained.
 $moreJS   = ['/saturne/js/saturne.min.js', '/digiquali/js/digiquali.min.js'];
 $moreCSS  = ['/saturne/css/saturne.min.css', '/digiquali/css/digiquali.min.css'];
+
+// End of a control : its verdict, then the signature of the user when the lock still waits for it
+$showVerdict = $canSetVerdict;
+$mustSign    = $showVerdict && digiquali_pwa_control_must_sign($object, $user);
+if ($mustSign) {
+    $moreJS[] = '/saturne/js/includes/signature-pad.min.js';
+}
 
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
@@ -179,9 +216,11 @@ ob_start();
 require __DIR__ . '/../../core/tpl/frontend/pwa_answer_object_header.tpl.php';
 $wizardIntroHtml = ob_get_clean();
 
-// Summary screen: save everything and go back to the list
+// Summary screen: the verdict of a control, otherwise save everything and go back to the list
 ob_start();
-if ($object->status == $object::STATUS_DRAFT && !empty($permissionToWrite)) {
+if ($showVerdict) {
+    require __DIR__ . '/../../core/tpl/frontend/pwa_control_verdict.tpl.php';
+} elseif ($object->status == $object::STATUS_DRAFT && !empty($permissionToWrite)) {
     print '<div class="answer-wizard__summary-actions">';
     print '<button type="button" class="answer-wizard__button answer-wizard__button--primary answer-wizard__finish">' . $langs->trans('AnswerWizardFinish') . '</button>';
     print '</div>';
@@ -190,7 +229,7 @@ $wizardSummaryExtraHtml = ob_get_clean();
 
 $isFrontend            = true;
 $wizardExtraClass      = 'answer-wizard--pwa';
-$wizardValidateConfirm = true;
+$wizardValidateConfirm = !$showVerdict;
 require __DIR__ . '/../../core/tpl/frontend/digiquali_answer_wizard.tpl.php';
 
 print '</div>';
