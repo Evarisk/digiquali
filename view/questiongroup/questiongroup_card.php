@@ -503,6 +503,21 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
         print '</td>';
         print '</tr>';
 
+        // Create a new question straight into this group, then come back to this card
+        if ($user->hasRight('digiquali', 'question', 'write')) {
+            $groupCardUrl       = dol_buildpath('/digiquali/view/questiongroup/questiongroup_card.php', 1) . '?id=' . $object->id . ($sheetId > 0 ? '&sheet_id=' . $sheetId : '');
+            $createQuestionHref = dol_buildpath('/digiquali/view/question/question_card.php', 1) . '?action=create&question_group_id=' . $object->id . ($sheetId > 0 ? '&sheet_id=' . $sheetId : '') . '&backtopage=' . urlencode($groupCardUrl);
+            print '<tr>';
+            print '<td colspan="5">';
+            print '<div class="addChoice">';
+            print '<a id="createNewQuestion" class="butAction" href="' . $createQuestionHref . '" aria-label="' . dol_escape_htmltag($langs->trans('CreateNewQuestion')) . '">';
+            print ' <strong>' . $langs->trans('CreateNewQuestion') . '</strong><span class="button-add animated fas fa-plus-circle"></span>';
+            print '</a>';
+            print '</div>';
+            print '</td>';
+            print '</tr>';
+        }
+
         print '</table>';
         print '</form>';
         print '</div>';
