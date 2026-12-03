@@ -642,11 +642,6 @@ class Sheet extends SaturneObject
 		dol_syslog(get_class($this) . "::selectSheetList", LOG_DEBUG);
 		$resql = $this->db->query($sql);
 		if ($resql) {
-			if ( ! $forcecombo) {
-				include_once DOL_DOCUMENT_ROOT . '/core/lib/ajax.lib.php';
-				$out .= ajax_combobox($htmlname, $events, 0);
-			}
-
 			// Construct $out and $outarray
 			$out .= '<select id="' . $htmlname . '" class="minwidth200 flat' . ($morecss ? ' ' . $morecss : '') . '"' . ($moreparam ? ' ' . $moreparam : '') . ' name="' . $htmlname . ($multiple ? '[]' : '') . '" ' . ($multiple ? 'multiple' : '') . '>' . "\n";
 
@@ -678,6 +673,12 @@ class Sheet extends SaturneObject
 				}
 			}
 			$out .= '</select>' . "\n";
+
+			// After the select, as in the core: printed before, it puts a space between the picto and the select
+			if ( ! $forcecombo) {
+				include_once DOL_DOCUMENT_ROOT . '/core/lib/ajax.lib.php';
+				$out .= ajax_combobox($htmlname, $events, 0);
+			}
 		} else {
 			dol_print_error($this->db);
 		}
