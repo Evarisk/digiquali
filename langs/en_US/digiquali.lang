@@ -35,6 +35,10 @@ EnableDigiquali                    = Please enable the DigiQuali module to acces
 # Config page
 #
 
+# Tab groups
+TabGroupQuestions              = Questions
+TabGroupControls               = Controls
+
 # Sheet
 GenerateMainSheetCategories    = Generation of the main categories of the control template
 MainSheetCategoriesDescription = This option generates the main categories of the control template. <br> The categories created will be: <ul><li>Control</li><ul><li>Quality</li><ul><li>Health and safety</li><ul><li>First aid kits</li></ul></ul><li>Equipment</li><ul><li>Mask</li></ul><li>Vehicles</li><ul><li>Car</li><li>Industrial vehicle</li></ul></ul></ul>
