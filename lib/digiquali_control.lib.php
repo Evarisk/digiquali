@@ -66,7 +66,26 @@ function control_prepare_head(Control $object): array
     $moreparam['attendantTableMode'] = 'simple';
     $moreparam['handlePhoto']        = true;
 
-    return saturne_object_prepare_head($object, $head, $moreparam, true);
+    $head = saturne_object_prepare_head($object, $head, $moreparam, true);
+
+    // One tab per group (#2913): the action plan and the events stay on their own, the two tabs of DoliLetter make one
+    return saturne_head_set_groups($head, [
+        'sheet' => [
+            'label' => $langs->trans('TabGroupSheet'),
+            'picto' => 'fas fa-info-circle',
+            'tabs'  => ['card', 'equipment', 'attendants', 'medias'],
+        ],
+        'documents' => [
+            'label' => $langs->trans('TabGroupDocuments'),
+            'picto' => 'fas fa-file-alt',
+            'tabs'  => ['document', 'note'],
+        ],
+        'spread' => [
+            'label' => $langs->trans('TabGroupSpread'),
+            'picto' => 'fas fa-bullhorn',
+            'tabs'  => ['spread', 'spreaddocuments'],
+        ],
+    ]);
 }
 
 /**
