@@ -699,21 +699,6 @@ class QuestionGroup extends SaturneObject
     }
 
     /**
-     * Get id of the parent group
-     *
-     * @return int
-     */
-    public function getParentGroupId()
-    {
-        $this->fetchObjectLinked(null, 'digiquali_questiongroup', $this->id, 'digiquali_questiongroup', 'OR', '', 'position');
-
-        if (isset($this->linkedObjectsIds['digiquali_questiongroup'])) {
-            return intval(array_shift($this->linkedObjectsIds['digiquali_questiongroup']));
-        }
-        return 0;
-    }
-
-    /**
      * Return the number of questions in the group
      *
      * @param bool $includeSubGroups If you want to include questions of subgroups or not
@@ -752,7 +737,8 @@ class QuestionGroup extends SaturneObject
         $numberOfQuestions = $this->getNumberOfQuestions();
         $questionsAndGroups = $this->fetchQuestionsAndGroups();
 
-        print '<tr id="group-' . $this->id . '" class="line-row-group question-group" data-id="' . $this->id . '" data-parent-id="' . $this->getParentGroupId() . '" data-position-path="' . $positionPath . '">';
+        // Parent of the line in this sheet: the group it is displayed in, not its first parent group, which can be in another sheet (#2882)
+        print '<tr id="group-' . $this->id . '" class="line-row-group question-group" data-id="' . $this->id . '" data-parent-id="' . $containerGroupId . '" data-position-path="' . $positionPath . '">';
         print '<td colspan="10">';
         print '<div class="group-header" onclick="window.digiquali.sheet.toggleGroup(' . $this->id . ')" style="margin-left: calc(2rem * ' . $subLevel . ');">';
         print '<span class="group-title">' . $this->getNomUrl(1) . ' - ' . $this->label . ' (' . $numberOfQuestions . ' question' . ($numberOfQuestions > 1 ? 's' : '').')</span>';

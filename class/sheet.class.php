@@ -998,7 +998,8 @@ class Sheet extends SaturneObject
                     if ($groupHasQuestions) {
                         $out .= '  <ul class="sub-questions collapsed">';
                         foreach ($questionsInGroup as $q) {
-                            $out .= '    <li class="question-item '. ($typeSelected == 'question' && $idSelected == $q->id && $parentGroupId == $questionOrGroup->id ? 'selected' : '') .'" data-id="'. $q->id .'" data-parent-id="'. $q->getParentGroupId().'">';
+                            // Parent in this sheet: the group listed above, whatever the other groups of the question (#2882)
+                            $out .= '    <li class="question-item '. ($typeSelected == 'question' && $idSelected == $q->id && $parentGroupId == $questionOrGroup->id ? 'selected' : '') .'" data-id="'. $q->id .'" data-parent-id="'. $questionOrGroup->id .'">';
                             $out .= '      <span class="icon fas fa-question fa-2x"></span>';
                             $out .= '      <a href="'. $questionCardUrl . '?id=' . $q->id . '&sheet_id='. $this->id .'&question_group_id='. $questionOrGroup->id .'" class="question-item-link">';
                             $out .= '        <div class="title-container">';
