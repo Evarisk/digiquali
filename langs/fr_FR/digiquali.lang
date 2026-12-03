@@ -921,6 +921,19 @@ AnswerWizardRemaining     = %s question(s) sans réponse
 AnswerWizardValidateTitle = Terminer et valider ?
 AnswerWizardValidateText  = Vous avez répondu à %s question(s) sur %s. Après validation, les réponses ne seront plus modifiables.
 
+# End of a control on the PWA : verdict, signature, lock
+PwaControlVerdictTitle           = Verdict du contrôle
+PwaControlFit                    = Apte
+PwaControlUnfit                  = Inapte
+PwaControlFitTitle               = Contrôle apte ?
+PwaControlUnfitTitle             = Contrôle inapte ?
+PwaControlVerdictText            = Vous avez répondu à %s question(s) sur %s. Le contrôle sera verrouillé : il apparaîtra sur l'interface publique et ne sera plus modifiable.
+PwaControlOtherSignaturesPending = D'autres participants n'ont pas encore signé : le contrôle restera validé, à verrouiller depuis sa fiche après leur signature.
+PwaControlYourSignature          = Votre signature
+PwaControlValidateAndLock        = Valider et verrouiller
+PwaControlLocked                 = Contrôle verrouillé : il apparaît sur l'interface publique.
+PwaControlNotLockedYet           = Contrôle validé avec son verdict, pas encore verrouillé. Reste à faire :
+
 # Collect sessions of surveys
 SurveyAnswersExportCsv                  = Exporter les réponses (CSV)
 SurveyAnswersExportRespondent           = Questionnaire
