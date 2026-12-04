@@ -1032,10 +1032,6 @@ class Sheet extends SaturneObject
 
             $out .= '<script>
                         $(document).ready(function() {
-                            if (localStorage.maximized == "false") {
-                                $("#id-left").attr("style", "display:none !important");
-                            }
-
                             var container = document.querySelector(".navigation-container");
                             if (container) {
                                 var selectedEl = container.querySelector(".group-item.selected, .question-item.selected");
