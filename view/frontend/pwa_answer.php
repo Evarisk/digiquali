@@ -245,14 +245,18 @@ if (!empty($sessionNotice)) {
     print saturne_show_notice($langs->transnoentities($sessionNotice[0]), $langs->transnoentities($sessionNotice[1]), $sessionNotice[2], 'pwa-answer-session', true, false);
 }
 
-// Intro screen: what is being answered, then the photos, the voice messages and the comment of a control, those of its
-// quick verdict included
+// Intro screen: what is being answered
 ob_start();
 require __DIR__ . '/../../core/tpl/frontend/pwa_answer_object_header.tpl.php';
-if ($objectType == 'control') {
-    require __DIR__ . '/../../core/tpl/frontend/pwa_answer_control_medias.tpl.php';
-}
 $wizardIntroHtml = ob_get_clean();
+
+// After the questions: the photos, the voice messages and the comment of a control
+$wizardAfterStepsHtml = '';
+if ($objectType == 'control') {
+    ob_start();
+    require __DIR__ . '/../../core/tpl/frontend/pwa_answer_control_medias.tpl.php';
+    $wizardAfterStepsHtml = ob_get_clean();
+}
 
 // Summary screen: the verdict of a control, otherwise save everything and go back to the list
 ob_start();

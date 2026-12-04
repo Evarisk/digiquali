@@ -24,7 +24,7 @@
 /**
  * The following vars must be defined:
  * Variable : $linkedObject, $linkableElements, $controlInfoArray
- * Optional : $quickVerdictSheet, $quickVerdictFromType, $quickVerdictSubDir (quick verdict, when the object has a default sheet)
+ * Optional : $quickVerdictSheet, $quickVerdictFromType (quick verdict, when the object has a default sheet)
  */
 
 $linkedObjectInfoArray = get_linked_object_infos($linkedObject, $linkableElements);

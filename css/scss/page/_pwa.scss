@@ -433,10 +433,9 @@ body.template-pwa {
   }
 }
 
-/* ----- Answer screen: photos, voice messages and comment of a control, under its header ----- */
-// A card like the header above it
+/* ----- Answer screen: photos, voice messages and comment of a control, after its questions ----- */
+// A card like the header of the screen
 .pwa-answer-control-medias {
-  margin-bottom: 1em;
   padding: 1em;
   border-radius: 12px;
   background: $pwa-card-bg;

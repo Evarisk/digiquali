@@ -174,30 +174,16 @@ $externals    = [];
 
 // Quick verdict: the big OK / KO buttons, for a logged in user allowed to control, once the object has a default sheet
 // (its own, else the one of its type in the sheet setup). The creation page finds the object from its link name. The
-// photos and voice messages, taken through the Saturne media block before the control exists, wait in a folder of the
-// session and the object
+// photos, the voice messages and the comment are given on the answer screen the control opens on
 $quickVerdictSheet    = null;
-$quickVerdictSubDir   = '';
 $quickVerdictFromType = $linkableElement['link_name'] ?? '';
 if ($linkableElementType !== '' && $quickVerdictFromType !== '' && $user->hasRight('digiquali', 'control', 'write')) {
     $quickVerdictSheet = digiquali_get_default_control_sheet($linkedObject, $linkableElementType);
-    if ($quickVerdictSheet !== null) {
-        $quickVerdictSubDir = digiquali_quick_verdict_sub_dir($linkableElementType, $linkedObject->id);
-    }
 }
 
 /*
  * Actions
  */
-
-// The media block posts on the page and expects itself back. This page opens without login: only the waiting folder
-// of the quick verdict is writable, by the user allowed to control, with the token of the page
-if (in_array($action, ['uploadPhoto', 'deletePhoto', 'add_audio', 'delete_audio'], true)) {
-    if ($quickVerdictSubDir !== '' && GETPOST('module_name', 'alpha') === 'digiquali' && GETPOST('sub_dir', 'alphanohtml') === $quickVerdictSubDir && GETPOST('token', 'alpha') === newToken()) {
-        require dol_buildpath('/saturne/core/tpl/actions/media_block_actions.tpl.php');
-    }
-    $action = '';
-}
 
 $parameters = ['trackId' => $trackId, 'entity' => $entity, 'linkedObject' => $linkedObject, 'linkableElements' => $linkableElements, 'linkableElement' => $linkableElement];
 $resHook    = $hookmanager->executeHooks('doActions', $parameters, $object, $action); // Note that $action and $project may have been modified by some hooks

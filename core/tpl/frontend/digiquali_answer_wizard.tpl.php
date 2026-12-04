@@ -29,6 +29,7 @@
  * Objects    : $object, $objectLine, $sheet
  * Parameters : $isFrontend
  * Optional   : $wizardIntroHtml        HTML block describing what is being answered (top of page)
+ *              $wizardAfterStepsHtml   HTML block after the questions, before the summary (photos, comment)
  *              $wizardSummaryExtraHtml HTML appended at the end (signature, submit button)
  *              $wizardSteps            Pre-built sections, otherwise built here
  *              $wizardExtraClass       Extra CSS class on the root (e.g. answer-wizard--pwa)
@@ -98,6 +99,10 @@ $wizardDefaultLabel = $sheet->label ?: $object->ref;
             <?php } ?>
             <?php $object->displayAnswers($objectLine, $wizardStep['items'], $isFrontend); ?>
         </section>
+    <?php } ?>
+
+    <?php if (!empty($wizardAfterStepsHtml)) { ?>
+        <div class="answer-wizard__after-steps"><?php print $wizardAfterStepsHtml; ?></div>
     <?php } ?>
 
     <section class="answer-wizard__summary">

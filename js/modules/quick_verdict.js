@@ -17,8 +17,7 @@
 /**
  * \file    js/modules/quick_verdict.js
  * \ingroup digiquali
- * \brief   Quick verdict of the public control page: the big OK / KO buttons, sent once. The photos and voice messages
- *          go through the Saturne media block.
+ * \brief   Quick verdict of the public control page: the big OK / KO buttons, sent once.
  */
 
 window.digiquali.quickVerdict = {};
@@ -45,7 +44,7 @@ window.digiquali.quickVerdict.event = function event() {
 };
 
 /**
- * Remember the verdict of the button pressed: the submit event does not tell it on every browser.
+ * Remember the button pressed, to keep it lit while the form leaves: the submit event does not tell it on every browser.
  *
  * @return {void}
  */
@@ -54,15 +53,13 @@ window.digiquali.quickVerdict.pickVerdict = function pickVerdict() {
 };
 
 /**
- * Send the verdict once: a second press would create a second control. A voice message under way is stopped first and
- * the form leaves once the media block has sent it, else the control would be created without it.
+ * Send the verdict once: a second press would create a second control.
  *
  * @param  {Event} event Submit event
  * @return {void}
  */
 window.digiquali.quickVerdict.submit = function submit(event) {
-  let $form    = $(this);
-  let recorder = window.saturne && window.saturne.mediaRecoder;
+  let $form = $(this);
 
   if ($form.hasClass('is-sending')) {
     event.preventDefault();
@@ -71,21 +68,6 @@ window.digiquali.quickVerdict.submit = function submit(event) {
 
   $form.addClass('is-sending');
   $form.find('.public-control-quick-verdict__button[value="' + $form.data('verdict') + '"]').addClass('is-chosen');
-
-  if (recorder && recorder.state === 'recording') {
-    event.preventDefault();
-
-    $(document).on('ajaxComplete.quickVerdict', function(ajaxEvent, xhr, settings) {
-      if (settings.url && settings.url.indexOf('action=add_audio') !== -1) {
-        $(document).off('ajaxComplete.quickVerdict');
-        // A programmatic submit sends no button: the verdict goes in a field of its own
-        $('<input type="hidden" name="verdict">').val($form.data('verdict')).appendTo($form);
-        $form[0].submit();
-      }
-    });
-
-    $('.public-control-quick-verdict .saturne-stop-recording').trigger('click');
-  }
 };
 
 /**
@@ -96,7 +78,7 @@ window.digiquali.quickVerdict.submit = function submit(event) {
  */
 window.digiquali.quickVerdict.reset = function reset(event) {
   if (event.originalEvent && event.originalEvent.persisted) {
-    $('.public-control-quick-verdict__form').removeClass('is-sending').find('input[type="hidden"][name="verdict"]').remove();
+    $('.public-control-quick-verdict__form').removeClass('is-sending');
     $('.public-control-quick-verdict__button').removeClass('is-chosen');
   }
 };
