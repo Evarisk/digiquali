@@ -64,7 +64,8 @@ function control_prepare_head(Control $object): array
 
 	$moreparam['documentType']       = 'ControlDocument';
     $moreparam['attendantTableMode'] = 'simple';
-    $moreparam['handlePhoto']        = true;
+    // Same rule as the card banner: the Saturne tabs show the photo only when the control has one
+    $moreparam['handlePhoto']        = !empty($object->photo);
 
     $head = saturne_object_prepare_head($object, $head, $moreparam, true);
 
