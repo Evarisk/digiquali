@@ -1421,3 +1421,51 @@ function digiquali_move_quick_verdict_medias(Control $control, string $objectTyp
 
     return $error > 0 ? -1 : $moved;
 }
+
+/**
+ * Folder of the photos of a control, relative to the DigiQuali folder: the one its photo, its card on the public
+ * control page and the quick verdict use
+ *
+ * @param  Control $control Control
+ * @return string           Folder
+ */
+function digiquali_control_photo_sub_dir(Control $control): string
+{
+    return 'control/' . dol_sanitizeFileName($control->ref) . '/photos';
+}
+
+/**
+ * Keep the photo of a control on a photo of its folder: none set yet, or the one set removed since, the latest one
+ * takes its place. The public control page shows the photo of the control only
+ *
+ * @param  Control $control Control
+ * @param  User    $user    User that changes the photos
+ * @return void
+ * @throws Exception
+ */
+function digiquali_control_refresh_photo(Control $control, User $user): void
+{
+    global $conf;
+
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/images.lib.php';
+    dol_include_once('/saturne/lib/medias.lib.php');
+
+    $photoDir = $conf->digiquali->multidir_output[$conf->entity] . '/' . digiquali_control_photo_sub_dir($control);
+    if (!saturne_favorite_media_needs_update($control, 'photo', $photoDir)) {
+        return;
+    }
+
+    $latestPhoto = '';
+    foreach (dol_dir_list($photoDir, 'files', 0, '', '(\.meta|_preview.*\.png)$', 'date', SORT_DESC) as $photo) {
+        if (image_format_supported($photo['name']) >= 0) {
+            $latestPhoto = $photo['name'];
+            break;
+        }
+    }
+
+    if ($latestPhoto != $control->photo) {
+        $control->setValueFrom('photo', $latestPhoto, '', null, 'text', '', $user);
+        $control->photo = $latestPhoto;
+    }
+}

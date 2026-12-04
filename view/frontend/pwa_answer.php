@@ -50,6 +50,7 @@ require_once __DIR__ . '/../../class/answer.class.php';
 require_once __DIR__ . '/../../lib/digiquali_answer.lib.php';
 require_once __DIR__ . '/../../lib/digiquali_answer_wizard.lib.php';
 require_once __DIR__ . '/../../lib/digiquali_pwa.lib.php';
+require_once __DIR__ . '/../../lib/digiquali_control.lib.php';
 
 global $conf, $db, $hookmanager, $langs, $user;
 
@@ -106,11 +107,38 @@ if ($objectType == 'survey') {
     }
 }
 
+// The photos, the voice messages and the comment of a control are its own, beside the answers : they stay editable
+// until it is locked, like on its card
+$canEditControlMedias = $objectType == 'control' && !empty($permissionToWrite) && $object->status < $object::STATUS_LOCKED;
+
 /*
  * Actions
  */
 
+// The comment of the control is its public note, the one the public control page shows. The page shows it as plain
+// text : a note written with the editor of the card is only replaced once the text itself is changed, its formatting
+// would be lost otherwise
+$controlNoteText   = $objectType == 'control' ? trim(dol_string_nohtmltag((string) $object->note_public, 0)) : '';
+$postedControlNote = trim(GETPOST('note_public', 'alphanohtml'));
+
+// Saved as it is typed
+if ($action == 'save_note') {
+    $noteSaved = false;
+    if ($canEditControlMedias) {
+        $noteSaved = $postedControlNote === $controlNoteText || $object->setValueFrom('note_public', $postedControlNote, '', null, 'text', '', $user) > 0;
+    }
+
+    top_httphead('application/json');
+    print json_encode(['success' => $noteSaved]);
+    exit;
+}
+
 if ($action == 'save' && !empty($permissionToWrite)) {
+    // The comment of the control goes with the answers when the page is sent as a whole
+    if ($canEditControlMedias && GETPOSTISSET('note_public') && $postedControlNote !== $controlNoteText) {
+        $object->setValueFrom('note_public', $postedControlNote, '', null, 'text', '', $user);
+    }
+
     // Handles both the per-answer autosave and the full form submit. It never validates the
     // object: that only happens when $_POST['public_interface'] is set, which this page never sends.
     // A validated control only receives its verdict here : its answers stay the ones it was validated with
@@ -159,9 +187,15 @@ if ($action == 'save' && !empty($permissionToWrite)) {
 }
 
 if (!empty($permissionToWrite) && empty($sessionNotice)) {
-    // Actions uploadPhoto, uploadFile, deletePhoto, deleteFile posted by the Saturne media block.
+    // Actions uploadPhoto, uploadFile, deletePhoto, deleteFile, add_audio, delete_audio posted by the Saturne media block.
     // It replays the HTML of the response to refresh itself, so this must not redirect.
     require __DIR__ . '/../../core/tpl/actions/digiquali_media_block_actions.tpl.php';
+
+    // A photo added to the folder of the control, or its photo removed : the control keeps one, the public control page
+    // showing only that one
+    if ($canEditControlMedias && in_array($action, ['uploadPhoto', 'linkPhoto', 'deletePhoto'], true) && GETPOST('sub_dir', 'alphanohtml') === digiquali_control_photo_sub_dir($object)) {
+        digiquali_control_refresh_photo($object, $user);
+    }
 }
 
 // Read only from here, as the public answer page shows a closed response : no field, no button to finish
@@ -211,9 +245,13 @@ if (!empty($sessionNotice)) {
     print saturne_show_notice($langs->transnoentities($sessionNotice[0]), $langs->transnoentities($sessionNotice[1]), $sessionNotice[2], 'pwa-answer-session', true, false);
 }
 
-// Intro screen: what is being answered
+// Intro screen: what is being answered, then the photos, the voice messages and the comment of a control, those of its
+// quick verdict included
 ob_start();
 require __DIR__ . '/../../core/tpl/frontend/pwa_answer_object_header.tpl.php';
+if ($objectType == 'control') {
+    require __DIR__ . '/../../core/tpl/frontend/pwa_answer_control_medias.tpl.php';
+}
 $wizardIntroHtml = ob_get_clean();
 
 // Summary screen: the verdict of a control, otherwise save everything and go back to the list

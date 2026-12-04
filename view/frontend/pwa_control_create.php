@@ -165,11 +165,12 @@ if ($action == 'add' && $fkSheet > 0) {
 }
 
 // Quick verdict of the public control page: the object is controlled with its default sheet, its simple questions all
-// answered OK or all KO, with the comment, the photos and the voice messages taken with it. The answer screen then
-// takes over, for the other questions and the validation
+// answered OK or all KO, with the comment, the photos and the voice messages taken with it. A compliant verdict may
+// also leave the questions empty (okblank). The answer screen then takes over, for the other questions and the
+// validation
 if ($action == 'quickverdict' && !empty($fixedObject)) {
     $verdict    = GETPOST('verdict', 'aZ09');
-    $quickSheet = in_array($verdict, ['ok', 'ko'], true) ? digiquali_get_default_control_sheet($fixedObject, $fixedObjectType) : null;
+    $quickSheet = in_array($verdict, ['ok', 'okblank', 'ko'], true) ? digiquali_get_default_control_sheet($fixedObject, $fixedObjectType) : null;
     $returnUrl  = $backtopage ?: $_SERVER['PHP_SELF'] . '?' . http_build_query($createParameters);
 
     if ($quickSheet === null) {
@@ -187,7 +188,7 @@ if ($action == 'quickverdict' && !empty($fixedObject)) {
     $object->label              = $quickSheet->label;
     $object->fk_user_controller = $user->id;
     $object->projectid          = $quickSheet->fk_project > 0 ? $quickSheet->fk_project : null;
-    $object->verdict            = $verdict == 'ok' ? 1 : 2;
+    $object->verdict            = $verdict == 'ko' ? 2 : 1;
     $object->status             = Control::STATUS_DRAFT;
 
     // The comment given with the verdict: the public note, which the public control page shows. Kept as plain text, as
@@ -202,7 +203,7 @@ if ($action == 'quickverdict' && !empty($fixedObject)) {
     $answered = -1;
     $result   = $object->create($user);
     if ($result > 0) {
-        $answered = $object->fillSimpleAnswers($verdict == 'ok', $user);
+        $answered = $verdict == 'okblank' ? 0 : $object->fillSimpleAnswers($verdict == 'ok', $user);
     }
 
     if ($answered < 0) {

@@ -20,17 +20,18 @@
  * \ingroup digiquali
  * \brief   Actions posted by the Saturne media block (js/modules/mediaBlock.js).
  *
- * The block posts on document.URL with action=uploadPhoto|linkPhoto|uploadFile|deletePhoto|deleteFile
- * and replays the HTML of the response, so every page hosting the block must handle these
- * actions and must NOT redirect. Shared by the control card and the PWA answer screen.
+ * The block posts on document.URL with action=uploadPhoto|linkPhoto|uploadFile|deletePhoto|deleteFile, and
+ * add_audio|delete_audio for the voice messages, and replays the HTML of the response, so every page hosting the
+ * block must handle these actions and must NOT redirect. Shared by the control card and the PWA answer screen.
  *
  * The following vars must be defined:
  * Global     : $conf, $db, $langs, $user
  * Parameters : $action
  */
-// Photos sent or taken from the media library: the actions of Saturne shared by every media block, so a
-// photo gets the same thumbs, the same checks and joins the media library of DigiQuali as everywhere else
-if ($action == 'uploadPhoto' || $action == 'linkPhoto') {
+// Photos sent or taken from the media library, and voice messages recorded or removed: the actions of Saturne shared
+// by every media block, so a photo gets the same thumbs, the same checks and joins the media library of DigiQuali as
+// everywhere else, and a voice message is stored under its real format
+if (in_array($action, ['uploadPhoto', 'linkPhoto', 'add_audio', 'delete_audio'], true)) {
     require_once DOL_DOCUMENT_ROOT . '/core/lib/images.lib.php';
     dol_include_once('/saturne/lib/medias.lib.php');
 
