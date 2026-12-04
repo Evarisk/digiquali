@@ -174,7 +174,7 @@ body.page-public-control {
   color: $pwa-muted;
 }
 
-/* ----- Quick verdict: a section of the page, its card holds the medias (Saturne block), the comment and OK / KO ----- */
+/* ----- Quick verdict: a section of the page, its card holds the OK / KO buttons ----- */
 // The sheet sits on the title line, muted, like a detail of the next control
 .public-control-quick-verdict__sheet {
   overflow: hidden;
@@ -210,44 +210,9 @@ body.page-public-control {
   }
 }
 
-// The photo and audio parts of the Saturne block side by side, as on the answer screen
-.public-control-quick-verdict__medias {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-
-  // The Saturne block keeps a spacing meant for a list of questions (audio padding, gap under the hidden upload
-  // options of the photos): on top of a card, it pushed the row down and set the photos lower than the microphone
-  .linked-medias {
-    gap: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  .saturne-audio-controls {
-    margin-top: 0;
-  }
-}
-
-.public-control-quick-verdict__comment {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  margin-top: 12px;
-  padding: 10px 12px;
-  border: 1px solid $pwa-border;
-  border-radius: 10px;
-  color: $pwa-text;
-  font: inherit;
-  font-size: 14px;
-  resize: vertical;
-}
-
 .public-control-quick-verdict__buttons {
   display: flex;
   gap: 10px;
-  margin-top: 12px;
 }
 
 // The height of the new control button of the page, in the colors of the status, an icon each: compliant answered

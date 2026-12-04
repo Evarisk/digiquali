@@ -18,8 +18,8 @@
 /**
  * \file    core/tpl/frontend/pwa_answer_control_medias.tpl.php
  * \ingroup digiquali
- * \brief   Photos, voice messages and comment of a control on the PWA answer screen, under its header : those of the
- *          quick verdict of the public control page show there, and more can be added until the control is locked.
+ * \brief   Photos, voice messages and comment of a control on the PWA answer screen, after its questions : they can be
+ *          added until the control is locked.
  */
 
 /**
@@ -29,8 +29,8 @@
  * Variable: $canEditControlMedias, $controlNoteText (public note as plain text)
  */
 
-// The photos in the folder of the photo of the control, the voice messages in its documents, as the quick verdict
-// stores them. The audio part of the Saturne block always offers to record : read only, it is hidden by the style
+// The photos in the folder of the photo of the control, the voice messages in its documents. The audio part of the
+// Saturne block always offers to record : read only, it is hidden by the style
 $controlMediasClass = 'pwa-answer-control-medias' . ($canEditControlMedias ? '' : ' pwa-answer-control-medias--readonly'); ?>
 <div class="<?php echo $controlMediasClass; ?>">
     <div class="pwa-answer-control-medias__title"><i class="fas fa-camera"></i> <?php echo $langs->transnoentities('ControlMediasAndComment'); ?></div>

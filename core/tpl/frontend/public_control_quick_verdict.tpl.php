@@ -18,13 +18,13 @@
 /**
  * \file    core/tpl/frontend/public_control_quick_verdict.tpl.php
  * \ingroup digiquali
- * \brief   Quick verdict of the public control page: photos and voice messages (Saturne media block), a comment and
- *          the big OK / KO buttons, which control the object with its default sheet.
+ * \brief   Quick verdict of the public control page: the big OK / KO buttons, which control the object with its default
+ *          sheet. The photos, the voice messages and the comment are given on the answer screen the control opens on.
  */
 
 /**
  * The following vars must be defined:
- * Variable : $langs, $linkedObject, $quickVerdictSheet, $quickVerdictFromType, $quickVerdictSubDir
+ * Variable : $langs, $linkedObject, $quickVerdictSheet, $quickVerdictFromType
  */
 
 // A section of the page like the next control: its title, then a card ?>
@@ -35,13 +35,6 @@
     </h2>
 
     <div class="public-control-quick-verdict">
-        <?php // The Saturne media block sends each photo and voice message at once: it sits outside the form, which would post its file fields again ?>
-        <div class="public-control-quick-verdict__medias">
-            <?php echo saturne_render_media_block('digiquali', $quickVerdictSubDir, 'quick-verdict', '', ['show_photo' => true, 'show_audio' => true, 'show_gallery' => true, 'show_upload' => true]);
-            // The block hands each photo over to the Saturne editor before sending it
-            echo saturne_photo_editor_modal(); ?>
-        </div>
-
         <?php // Once created, the control opens on the answer screen of the PWA, which then brings back to this page ?>
         <form class="public-control-quick-verdict__form" method="POST" action="<?php echo dol_buildpath('/digiquali/view/frontend/pwa_control_create.php', 1); ?>">
             <input type="hidden" name="token" value="<?php echo newToken(); ?>">
@@ -49,8 +42,6 @@
             <input type="hidden" name="fromtype" value="<?php echo dol_escape_htmltag($quickVerdictFromType); ?>">
             <input type="hidden" name="fromid" value="<?php echo (int) $linkedObject->id; ?>">
             <input type="hidden" name="backtopage" value="<?php echo dol_escape_htmltag($_SERVER['REQUEST_URI']); ?>">
-
-            <textarea name="quick_verdict_comment" class="public-control-quick-verdict__comment" rows="2" placeholder="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>" aria-label="<?php echo dol_escape_htmltag($langs->transnoentities('QuickVerdictComment')); ?>"></textarea>
 
             <?php // Icons only, the label in the tooltip and for screen readers: compliant with its OK / KO questions
             // answered, compliant with nothing answered, not compliant with its OK / KO questions answered
