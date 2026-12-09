@@ -136,6 +136,24 @@ $object->fields['linked_object'] = [
 ];
 $excludeFields[] = 'linked_object';
 
+// With DoliCar, a vehicle is the lot/serial its registration certificate carries : its controls are mostly
+// linked to that lot, so the controlled object column shows the serial (the VIN) and never the plate the
+// vehicle is known by. This column brings the registration certificate, the one linked to the control or
+// the one of its lot. Like the controlled object column, the hooks fill, search and sort it
+if (isModEnabled('dolicar') && $user->hasRight('dolicar', 'registrationcertificatefr', 'read')) {
+    $object->fields['registration_certificate'] = [
+        'label'      => 'VehicleRegistrationCertificate',
+        'enabled'    => 1,
+        'position'   => 22,
+        'visible'    => -2,
+        'noedit'     => 1,
+        'csslist'    => 'minwidth100 maxwidth200',
+        'helplist'   => 'VehicleRegistrationCertificateHelp',
+        'otheralias' => 'sortempty_registration_certificate,sortvalue_'
+    ];
+    $excludeFields[] = 'registration_certificate';
+}
+
 $signatoriesInDictionary                = saturne_fetch_dictionary('c_' . $object->element . '_attendants_role');
 $conf->cache['signatoriesInDictionary'] = $signatoriesInDictionary;
 if (is_array($signatoriesInDictionary) && !empty($signatoriesInDictionary)) {
