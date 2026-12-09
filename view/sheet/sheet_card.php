@@ -149,6 +149,8 @@ if (empty($reshook)) {
 				$object->updateQuestionsAndGroupsPosition([], [], true);
 			}
 
+            // #2932: the event names the added group
+            $object->context['added_refs'] = [$questionGroup->ref];
             $object->call_trigger('SHEET_ADDQUESTIONGROUP', $user);
             setEventMessages($langs->trans('AddQuestionGroupLink', 1) . ' ' . $questionGroup->ref, []);
             header("Location: " . $_SERVER['PHP_SELF'] . '?id=' . GETPOST('id'));
@@ -188,6 +190,8 @@ if (empty($reshook)) {
 			}
 
 			if (!empty($addedRefs)) {
+				// #2932: the event names the added questions
+				$object->context['added_refs'] = $addedRefs;
 				$object->call_trigger('SHEET_ADDQUESTION', $user);
 				setEventMessages($langs->trans('AddQuestionLink', count($addedRefs)) . ' ' . implode(', ', $addedRefs), []);
 			}
@@ -332,7 +336,11 @@ if (empty($reshook)) {
 				$group->fetch($groupId);
 				$group->updateQuestionsPositions($questionPositions);
 				$group->updateQuestionGroupsPositions($questionGroupPositions);
+				$object->context['sorted_group_ref'] = $group->ref;
 			}
+
+			// #2932: the new order is what the controls and their documents show, the sheet keeps a trace of it
+			$object->call_trigger('SHEET_SORTQUESTIONS', $user);
 		}
 	}
 

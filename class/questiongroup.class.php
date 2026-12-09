@@ -228,6 +228,13 @@ class QuestionGroup extends SaturneObject
                 // A link without position is listed first : the new group goes after the last child of its parent
                 $sheet = new Sheet($this->db);
                 $sheet->updateQuestionsAndGroupsPosition([], [], true, GETPOSTINT('parent_group_id'), 'digiquali_questiongroup');
+
+                // #2932: the parent group keeps a trace of the group created inside it
+                $parentGroup = new self($this->db);
+                if ($parentGroup->fetch(GETPOSTINT('parent_group_id')) > 0) {
+                    $parentGroup->context['added_refs'] = [$this->ref];
+                    $parentGroup->call_trigger('QUESTIONGROUP_ADDQUESTIONGROUP', $user);
+                }
             } else if (GETPOST('sheet_id') > 0) {
                 $sheet = new Sheet($this->db);
                 $sheet->fetch(GETPOSTINT('sheet_id'));
@@ -235,6 +242,7 @@ class QuestionGroup extends SaturneObject
                 $this->add_object_linked('digiquali_sheet', GETPOST('sheet_id'));
 
                 $sheet->updateQuestionsAndGroupsPosition([], [], true);
+                $sheet->context['added_refs'] = [$this->ref];
                 $sheet->call_trigger('SHEET_ADDQUESTIONGROUP', $user);
 
             }
@@ -566,6 +574,8 @@ class QuestionGroup extends SaturneObject
         $sheet = new Sheet($this->db);
         $sheet->updateQuestionsAndGroupsPosition([], [], true, $this->id, 'digiquali_questiongroup');
 
+        // #2932: the event names the added question
+        $this->context['added_refs'] = [$question->ref];
         $this->call_trigger('QUESTIONGROUP_ADDQUESTION', $user);
     }
 

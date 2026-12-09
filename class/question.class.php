@@ -347,6 +347,8 @@ class Question extends SaturneObject
 
                $sheet->updateQuestionsAndGroupsPosition([], [], true);
 
+               // #2932: the event names the added question
+               $sheet->context['added_refs'] = [$this->ref];
                $sheet->call_trigger('SHEET_ADDQUESTION', $user);
            }
         }
