@@ -147,8 +147,8 @@ if (empty($resHook)) {
         }
     }
 
-    // Action clone object
-    if ($action == 'confirm_clone' && $confirm == 'yes') {
+    // Action clone object: #2929 a clone is a creation, it needs the write right
+    if ($action == 'confirm_clone' && $confirm == 'yes' && $permissiontoadd) {
         $options['answers']    = GETPOST('clone_answers');
         $options['attendants'] = GETPOST('clone_attendants');
         $options['photos']     = GETPOST('clone_photos');
@@ -855,9 +855,13 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('ObjectMustBeLockedToArchive', ucfirst($langs->transnoentities('The' . ucfirst($object->element))))) . '">' . $displayButton . '</span>';
             }
 
-            // Clone
+            // Clone: #2929 a clone is a creation, it needs the write right
             $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i><span class="hideonsmartphone"> ' . $langs->trans('ToClone') . '</span>';
-            print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+            if ($permissiontoadd) {
+                print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+            } else {
+                print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('NotEnoughPermissions')) . '">' . $displayButton . '</span>';
+            }
 
             // Collect session : one link, one survey per respondent
             if ($permissiontoadd) {
