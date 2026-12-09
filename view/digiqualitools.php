@@ -58,6 +58,9 @@ $error      = 0;
 $now        = dol_now();
 $upload_dir = $conf->digiquali->multidir_output[isset($conf->entity) ? $conf->entity : 1];
 
+// Zip of the global export to download, started once the page is sent (url and name)
+$exportDownload = [];
+
 // Diagnostic console log filled during import and rendered by core/tpl/digiquali_import_console.tpl.php
 $importLog = array();
 $dqLog = static function (string $msg, string $level = 'info') use (&$importLog) {
@@ -170,17 +173,13 @@ if ($action == 'data_migration_export_global' && $permissionToRead) {
 		setEventMessage($langs->transnoentities("ExportWellDone"));
 		$zip->addFile($fileName, basename($fileName));
         $zip->close();
-        $fileNameZip = dol_print_date(dol_now(), 'dayhourlog', 'tzuser') . '_dolibarr_' . $exportName . '_export.zip';
-        $filepath = DOL_URL_ROOT . '/document.php?modulepart=digiquali&file=' . urlencode('temp/'.$fileNameZip);
-
-        ?>
-        <script>
-            var alink = document.createElement( 'a' );
-            alink.setAttribute('href', <?php echo json_encode($filepath); ?>);
-            alink.setAttribute('download', <?php echo json_encode($fileNameZip); ?>);
-            alink.click();
-        </script>
-        <?php
+        // The name of the zip written above : computed again, it could fall on the next second and name no file
+        $fileNameZip = basename($exportBase) . '.zip';
+        // Printed here, the download script would leave before the headers of the page
+        $exportDownload = [
+            'url'  => DOL_URL_ROOT . '/document.php?modulepart=digiquali&file=' . urlencode('temp/' . $fileNameZip),
+            'name' => $fileNameZip,
+        ];
         $fileExportGlobals = dol_dir_list($fileDir, "files", 0, '', '', '', '', 1);
     }
 }
@@ -523,6 +522,15 @@ $title    = $langs->trans('Tools', 'DigiQuali');
 $help_url = 'FR:Module_DigiQuali';
 
 saturne_header(0,'', $title);
+
+if (!empty($exportDownload)) {
+    print '<script>';
+    print 'const alink = document.createElement(\'a\');';
+    print 'alink.setAttribute(\'href\', ' . json_encode($exportDownload['url']) . ');';
+    print 'alink.setAttribute(\'download\', ' . json_encode($exportDownload['name']) . ');';
+    print 'alink.click();';
+    print '</script>';
+}
 
 print load_fiche_titre($langs->trans('Tools'), '', 'wrench');
 
