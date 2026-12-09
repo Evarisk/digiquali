@@ -368,8 +368,8 @@ if (empty($reshook)) {
 		$action = '';
 	}
 
-	// Action clone object
-	if ($action == 'confirm_clone' && $confirm == 'yes') {
+	// Action clone object: #2929 a clone is a creation, it needs the write right
+	if ($action == 'confirm_clone' && $confirm == 'yes' && $permissiontoadd) {
 		if ($object->id > 0) {
 			$result = $object->createFromClone($user, $object->id);
 			if ($result > 0) {

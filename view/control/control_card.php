@@ -181,8 +181,8 @@ if (empty($resHook)) {
         }
     }
 
-	// Action clone object
-	if ($action == 'confirm_clone' && $confirm == 'yes') {
+	// Action clone object: #2929 a clone is a creation, it needs the write right
+	if ($action == 'confirm_clone' && $confirm == 'yes' && $permissiontoadd) {
         $options['label']              = GETPOST('clone_label');
         $options['fk_user_controller'] = GETPOSTINT('clone_fk_user_controller');
         $options['answers']            = GETPOST('clone_answers');
@@ -1019,7 +1019,9 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
 
             // Clone: #2927 an archived sheet creates no more controls, the button says why and what to do instead
             $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i><span class="hideonsmartphone"> ' . $langs->trans('ToClone') . '</span>';
-            if ((int) $sheet->status === Sheet::STATUS_ARCHIVED) {
+            if (!$permissiontoadd) {
+                print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('NotEnoughPermissions')) . '">' . $displayButton . '</span>';
+            } elseif ((int) $sheet->status === Sheet::STATUS_ARCHIVED) {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('CloneControlArchivedSheet', $sheet->ref)) . '">' . $displayButton . '</span>';
             } else {
                 print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';

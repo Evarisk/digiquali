@@ -684,8 +684,8 @@ if (empty($reshook)) {
 		$action = '';
 	}
 
-	// Action clone object
-	if ($action == 'confirm_clone' && $confirm == 'yes') {
+	// Action clone object: #2929 a clone is a creation, it needs the write right
+	if ($action == 'confirm_clone' && $confirm == 'yes' && $permissiontoadd) {
 		$options['label']      = GETPOST('clone_label');
 		$options['photos']     = GETPOST('clone_photos');
 		$options['categories'] = GETPOST('clone_categories');
