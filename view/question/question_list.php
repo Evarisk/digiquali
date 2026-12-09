@@ -219,22 +219,32 @@ if (empty($resHook)) {
         if (!empty($toselect)) {
             $totalQuestions  = 0;
             $questionInArray = [];
-            if (GETPOSTISSET('sheet') && GETPOST('sheet') > 0) {
-                $sheet->fetch(GETPOSTINT('sheet'));
+            if (GETPOSTISSET('sheet') && GETPOST('sheet') > 0 && $sheet->fetch(GETPOSTINT('sheet')) > 0 && !$sheet->isModifiable()) {
+                // #2933: a locked or archived sheet is read-only, as on its card
+                setEventMessages($langs->trans('ObjectIsReadOnly', ucfirst($langs->transnoentities('The' . ucfirst($sheet->element)))), [], 'warnings');
+            } elseif (GETPOSTISSET('sheet') && GETPOST('sheet') > 0 && $sheet->id > 0) {
                 $sheet->fetchObjectLinked($sheet->id, $object->module . '_' . $sheet->element, null, $object->module . '_' . $object->element, 'OR', 1, 'position');
                 $questionIds = $sheet->linkedObjectsIds[$object->module . '_' . $object->element] ?? [];
+                $addedRefs   = [];
                 foreach ($toselect as $selected) {
                     $object->fetch($selected);
                     if (in_array($object->id, $questionIds)) {
                         $questionInArray[] = $object->getNomUrl(1, 'nolink', 1);
                     } else {
                         $totalQuestions++;
-                        $object->add_object_linked($object->module . '_' . $sheet->element, GETPOSTINT('sheet'));
+                        $object->add_object_linked($object->module . '_' . $sheet->element, $sheet->id);
                         $questionIds[] = $object->id;
+                        $addedRefs[]   = $object->ref;
+
+                        // #2933: after the last question or group of the sheet, as from the sheet card; numbering the
+                        // questions alone gave them the positions of the groups and mixed up the order
+                        $sheet->updateQuestionsAndGroupsPosition([], [], true);
                     }
                 }
                 if ($totalQuestions > 0) {
-                    $sheet->updateQuestionsPosition($questionIds);
+                    // #2932: the sheet keeps a trace of the questions added from the list
+                    $sheet->context['added_refs'] = $addedRefs;
+                    $sheet->call_trigger('SHEET_ADDQUESTION', $user);
                 }
                 if (!empty($questionInArray)) {
                     setEventMessages($langs->trans('WarningQuestionLink', count($questionInArray)) . ' ', $questionInArray, 'warnings');

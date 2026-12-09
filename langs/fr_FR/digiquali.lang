@@ -253,6 +253,10 @@ ObjectAddquestionTrigger      = Question ajoutée
 ObjectAddquestiongroupTrigger = Groupe de questions ajouté
 ObjectRemovequestionTrigger      = Question %s retirée
 ObjectRemovequestiongroupTrigger = Groupe de questions %s retiré
+ObjectAddquestionRefTrigger      = Question(s) %s ajoutée(s)
+ObjectAddquestiongroupRefTrigger = Groupe de questions %s ajouté
+ObjectSortquestionsTrigger        = Ordre des questions et des groupes modifié
+ObjectSortquestionsInGroupTrigger = Ordre des questions et des groupes modifié dans le groupe %s
 
 
 #

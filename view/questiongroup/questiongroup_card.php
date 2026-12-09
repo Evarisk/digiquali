@@ -146,6 +146,9 @@ if (empty($reshook)) {
 			$ids          = array_map('intval', array_values($idsArray['order']));
 			$reIndexedIds = array_combine(range(1, count($ids)), $ids);
 			$object->updateQuestionsPositions($reIndexedIds);
+
+			// #2932: the new order is what the controls and their documents show, the group keeps a trace of it
+			$object->call_trigger('QUESTIONGROUP_SORTQUESTIONS', $user);
 		}
 	}
 

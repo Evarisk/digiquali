@@ -398,6 +398,9 @@ if (GETPOST('dataMigrationImportZip', 'alpha') && $permissionToWrite) {
                         $childGroup = new QuestionGroup($db);
                         $childGroup->fetch($idCorrespondanceArray['questiongroup'][$oldChildId]);
                         $childGroup->add_object_linked('digiquali_questiongroup', $idCorrespondanceArray['questiongroup'][$oldParentId]);
+
+                        // #2933: a link without position is listed first, each sub-group goes after the last child of its parent
+                        $sheet->updateQuestionsAndGroupsPosition([], [], true, (int) $idCorrespondanceArray['questiongroup'][$oldParentId], 'digiquali_questiongroup');
                     }
                 }
             }
