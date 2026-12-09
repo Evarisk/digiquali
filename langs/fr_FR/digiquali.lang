@@ -595,6 +595,7 @@ ArchivingDate                                  = Date d'archivage
 DraftValidatedLocked                           = -- (Brouillon + validé + verrouillé) --
 CloneControlEquipments                         = Cloner les moyens de contrôle
 CloneAnswers                                   = Cloner les réponses (commentaires et photos compris)
+CloneControlArchivedSheet                      = Impossible de cloner ce contrôle : son modèle %s est archivé, plus aucun contrôle ne se crée à partir de lui. Pour le remettre en service, désarchivez-le depuis sa fiche ; sinon, créez un nouveau contrôle à partir d'un modèle en service.
 NoControl                                      = Aucun contrôle
 NoPeriodicityControl                           = Aucune périodicité de contrôle
 NoDocumentation                                = Aucun document lié
