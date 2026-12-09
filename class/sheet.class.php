@@ -242,8 +242,8 @@ class Sheet extends SaturneObject
     public $qc_frequency_unit = 'd';
 
     /**
-     * @var int|string|null Nature given to the controls made from this sheet : 1 mandatory, 0 informative. Each control
-     *                      keeps its own, changeable until it is locked.
+     * @var int|string|null Nature given to the controls made from this sheet : 1 mandatory, 0 informative. A control
+     *                      does not change it, only alignControls() does (#2931).
      */
     public $default_control_mandatory = 0;
 

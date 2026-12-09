@@ -57,9 +57,9 @@ ControlPeriodUnit              = Unit of the control period
 ControlPeriodHelp              = Time between two controls made from this template, in days, months or years: the next control date is computed when the control is locked (2 years = the same day two years later). It comes before the periodicity of the controlled object; when empty, the one of the controlled object applies. When it changes, the card offers to compute again the next date of the controls already locked.
 SheetQcFrequencyFromObject     = The one of the controlled object
 DefaultControlNature           = Nature of the controls
-DefaultControlNatureHelp       = Nature given to the controls made from this template, from the mobile app and the vehicle logbook too. Each control keeps its own, changeable until it is locked. When it changes, the card offers to apply it to the controls already made.
+DefaultControlNatureHelp       = Nature given to the controls made from this template, from the mobile app and the vehicle logbook too. It is not changed on the control. When it changes, the card offers to apply it to the controls already made.
 ControlNature                  = Control nature
-ControlNatureHelp              = A mandatory control is blocking: once the object has one, its status (compliant, non-compliant, overdue) comes from the last mandatory control of each template, and the informative controls no longer change it nor appear on the public page.
+ControlNatureHelp              = A mandatory control is blocking: once the object has one, its status (compliant, non-compliant, overdue) comes from the last mandatory control of each template, and the informative controls no longer change it nor appear on the public page. The nature comes from the template and is only changed there.
 MandatoryControl               = Mandatory
 InformativeControl             = Informative
 LastMandatoryControl           = Mandatory control

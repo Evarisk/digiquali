@@ -482,10 +482,12 @@ if ($action == 'create') {
     // Common attributes
     require_once DOL_DOCUMENT_ROOT . '/core/tpl/commonfields_add.tpl.php';
 
-    // Nature of the control : the default of the sheet, the form is rendered again when the sheet changes
-    print '<tr class="field_mandatory"><td>' . ($source != 'pwa' ? $langs->trans('ControlNature') . ' ' . img_picto($langs->trans('ControlNatureHelp'), 'help') : img_picto($langs->trans('ControlNature'), 'fontawesome_fa-balance-scale_fas_#000000_2em', 'class="pictofixedwidth"')) . '</td><td>';
-    print ($source != 'pwa' ? img_picto('', 'fontawesome_fa-balance-scale_fas', 'class="pictofixedwidth"') : '') . $form::selectarray('mandatory', [0 => $langs->trans('InformativeControl'), 1 => $langs->trans('MandatoryControl')], GETPOSTISSET('mandatory') ? GETPOSTINT('mandatory') : ($fkSheet > 0 ? (int) $sheet->default_control_mandatory : 0));
-    print '</td></tr>';
+    // #2931: the nature of the control is the one of its sheet, shown and not chosen; the form is rendered again when the sheet changes
+    if ($fkSheet > 0) {
+        print '<tr class="field_mandatory"><td>' . ($source != 'pwa' ? $langs->trans('ControlNature') . ' ' . img_picto($langs->trans('ControlNatureHelp'), 'help') : img_picto($langs->trans('ControlNature'), 'fontawesome_fa-balance-scale_fas_#000000_2em', 'class="pictofixedwidth"')) . '</td><td>';
+        print ($source != 'pwa' ? img_picto('', 'fontawesome_fa-balance-scale_fas', 'class="pictofixedwidth"') : '') . $langs->trans(!empty($sheet->default_control_mandatory) ? 'MandatoryControl' : 'InformativeControl');
+        print '</td></tr>';
+    }
 
     // Hidden project input when project field is not visible but sheet has a default project
     if ($fkSheet > 0 && empty($sheetShowProject) && !empty($sheetDefaultProjectId)) {
@@ -755,12 +757,13 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
     }
     print '</td></tr>';
 
-    // Nature : a mandatory control decides the status of the controlled object, changeable until the lock as the dates
-    $natureSelect = 'select;0:' . $langs->trans('InformativeControl') . ',1:' . $langs->trans('MandatoryControl');
+    // Nature : a mandatory control decides the status of the controlled object. #2931: it comes from the sheet and is
+    // only changed there (the sheet card offers to apply it to the controls already made), never on the control. Printed
+    // as is : editfieldval() shows its select on action=editmandatory even without the right to edit
     print '<tr class="field_mandatory"><td class="titlefield fieldname_mandatory">';
-    print $form->editfieldkey('ControlNature', 'mandatory', (string) (int) $object->mandatory, $object, $permissiontoadd && $object->status < Control::STATUS_LOCKED, $natureSelect, '', 0, 0, 'id', $langs->trans('ControlNatureHelp'));
+    print $form->textwithpicto($langs->trans('ControlNature'), $langs->trans('ControlNatureHelp'));
     print '</td><td class="valuefield fieldname_mandatory">';
-    print $form->editfieldval('ControlNature', 'mandatory', (int) $object->mandatory, $object, $permissiontoadd && $object->status < Control::STATUS_LOCKED, $natureSelect, '', null, null, 'id=' . $object->id);
+    print $langs->trans(!empty($object->mandatory) ? 'MandatoryControl' : 'InformativeControl');
     print '</td></tr>';
 
     print '<tr class="field_verdict"><td class="titlefield fieldname_verdict">';
