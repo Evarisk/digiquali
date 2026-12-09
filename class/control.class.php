@@ -200,7 +200,8 @@ class Control extends SaturneObject
 
     /**
      * @var int|string|null Nature of the control : 1 mandatory, it decides the status of the controlled object, 0
-     *                      informative. Null until created : create() then takes the default of the sheet.
+     *                      informative. The one of the sheet, set by create() and kept by update() : only the sheet
+     *                      changes it, see Sheet::alignControls().
      */
     public $mandatory = null;
 
@@ -299,12 +300,10 @@ class Control extends SaturneObject
     {
         global $conf;
 
-        // A control created without a nature (mobile app, vehicle logbook, API) takes the default of its sheet
-        if ($this->mandatory === null || $this->mandatory === '') {
-            $sheet           = $this->getSheet();
-            $this->mandatory = ($sheet !== null && !empty($sheet->default_control_mandatory)) ? 1 : 0;
-        }
-        $this->mandatory = !empty($this->mandatory) ? 1 : 0;
+        // #2931: a control takes the nature of its sheet, whatever the value given (form, mobile app, vehicle logbook,
+        // API, clone)
+        $sheet           = $this->getSheet();
+        $this->mandatory = ($sheet !== null && !empty($sheet->default_control_mandatory)) ? 1 : 0;
 
         $result = parent::create($user, $noTrigger);
         if ($result > 0) {
@@ -370,6 +369,27 @@ class Control extends SaturneObject
         }
 
         return $result;
+    }
+
+    /**
+     * Update object into database
+     *
+     * #2931: the nature of the control is the one saved, whatever the value given (card, API) : only the sheet changes
+     * it, see Sheet::alignControls().
+     *
+     * @param  User      $user      User that modifies
+     * @param  int<0,1>  $noTrigger 0 = launch triggers after, 1 = disable triggers
+     * @return int<-1,1>            Return integer < 0 if KO, > 0 if OK
+     * @throws Exception
+     */
+    public function update(User $user, int $noTrigger = 0): int
+    {
+        $resql = $this->db->query('SELECT mandatory FROM ' . $this->db->prefix() . $this->table_element . ' WHERE rowid = ' . ((int) $this->id));
+        if ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $this->mandatory = $obj->mandatory;
+        }
+
+        return parent::update($user, $noTrigger);
     }
 
     /**
