@@ -1017,9 +1017,13 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
                 print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=confirm_unarchive&token=' . newToken() . '">' . $displayButton . '</a>';
             }
 
-            // Clone
+            // Clone: #2927 an archived sheet creates no more controls, the button says why and what to do instead
             $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i><span class="hideonsmartphone"> ' . $langs->trans('ToClone') . '</span>';
-            print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+            if ((int) $sheet->status === Sheet::STATUS_ARCHIVED) {
+                print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('CloneControlArchivedSheet', $sheet->ref)) . '">' . $displayButton . '</span>';
+            } else {
+                print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+            }
 
             // Delete (need delete permission, or if draft, just need create/modify permission)
             $displayButton = $onPhone ? '<i class="fas fa-trash fa-2x"></i>' : '<i class="fas fa-trash"></i><span class="hideonsmartphone"> ' . $langs->trans('Delete') . '</span>';

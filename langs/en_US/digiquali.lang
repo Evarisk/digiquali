@@ -595,6 +595,7 @@ ArchivingDate                                  = Archiving date
 DraftValidatedLocked                           = -- (Draft + validated + locked) --
 CloneControlEquipments                         = Clone the control equipment
 CloneAnswers                                   = Clone answers (comments and photos included)
+CloneControlArchivedSheet                      = This control cannot be cloned: its sheet %s is archived, no new control is created from it. To use it again, unarchive it from its card; otherwise, create a new control from a sheet in use.
 NoControl                                      = No control
 NoPeriodicityControl                           = No control periodicity
 NoDocumentation                                = No linked document

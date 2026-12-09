@@ -997,6 +997,17 @@ class Control extends SaturneObject
             $object->fetchLines();
         }
 
+        // #2927: an archived sheet is out of service, a clone would put it back into use without anyone deciding it
+        require_once __DIR__ . '/sheet.class.php';
+        $sheet = new Sheet($this->db);
+        if ($result > 0 && $sheet->fetch((int) $object->fk_sheet) > 0 && (int) $sheet->status === Sheet::STATUS_ARCHIVED) {
+            $this->db->rollback();
+            $langs->load('digiquali@digiquali');
+            $this->error  = $langs->transnoentities('CloneControlArchivedSheet', $sheet->ref);
+            $this->errors = [$this->error];
+            return -1;
+        }
+
         $objectRef = $object->ref;
 
         // Reset some properties.
