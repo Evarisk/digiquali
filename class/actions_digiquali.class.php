@@ -424,6 +424,7 @@ class ActionsDigiquali
         if (preg_match('/surveylist|controllist/', $parameters['context']) && $object instanceof CommonObject) {
             $this->resprints .= $this->getLinkedElementSortSelect($object, (string) $sortfield, (string) $sortorder);
             $this->resprints .= $this->getLinkedObjectSortSelect($object, (string) $sortfield, (string) $sortorder);
+            $this->resprints .= $this->getRegistrationCertificateSortSelect($object, (string) $sortfield, (string) $sortorder);
         }
 
         return 0; // or return 1 to replace standard code
@@ -787,6 +788,157 @@ class ActionsDigiquali
     }
 
     /**
+     * Return the FROM and WHERE that walk from the links of a listed object to the registration certificates
+     * of DoliCar it concerns.
+     *
+     * A vehicle of DoliCar is the lot/serial (the VIN) its registration certificate carries : a control
+     * concerns the certificate linked to it, and the one of the lot/serial it is linked to. The caller
+     * appends the condition on eerc.fk_target, the certificate being aliased rc.
+     *
+     * @param  CommonObject $object Listed object (control), giving the link target type
+     * @return string               SQL, from FROM to the end of a WHERE that more conditions can follow
+     */
+    protected function getRegistrationCertificateJoin(CommonObject $object): string
+    {
+        $sql  = ' FROM ' . $this->db->prefix() . 'element_element AS eerc';
+        $sql .= ' INNER JOIN ' . $this->db->prefix() . 'dolicar_registrationcertificatefr AS rc ON (';
+        $sql .= '(eerc.sourcetype = \'dolicar_registrationcertificatefr\' AND rc.rowid = eerc.fk_source)';
+        $sql .= ' OR (eerc.sourcetype = \'productlot\' AND rc.fk_lot = eerc.fk_source))';
+        $sql .= ' WHERE eerc.targettype = \'' . $this->db->escape($object->module . '_' . $object->element) . '\'';
+
+        return $sql;
+    }
+
+    /**
+     * Build the SELECT expressions that let the list be sorted on its registration certificate column : the
+     * first registration number of the listed object, and a flag keeping the objects without any certificate
+     * at the bottom whatever the direction, as for the controlled object column.
+     *
+     * The expressions are emitted only when the list is sorted on that column.
+     *
+     * @param  CommonObject $object    Listed object (control)
+     * @param  string       $sortfield Requested sort field(s), comma separated
+     * @param  string       $sortorder Requested sort order(s), comma separated
+     * @return string                  SQL to append to the SELECT, empty when the column is not sorted on
+     */
+    protected function getRegistrationCertificateSortSelect(CommonObject $object, string $sortfield, string $sortorder): string
+    {
+        if (!isset($object->fields['registration_certificate']) || !in_array('sortvalue_registration_certificate', array_map('trim', explode(',', $sortfield)), true)) {
+            return '';
+        }
+
+        // The direction is repeated for every token by saturne_get_title_field_of_list, so the first one
+        // is the direction the empty flag will be sorted with
+        $isDescending = (bool) preg_match('/^desc/i', trim((string) (explode(',', $sortorder)[0] ?? '')));
+
+        $sortValue = '(SELECT rc.ref' . $this->getRegistrationCertificateJoin($object) . ' AND eerc.fk_target = t.rowid ORDER BY rc.ref LIMIT 1)';
+
+        return ', ' . $sortValue . ' AS sortvalue_registration_certificate, (' . $sortValue . ($isDescending ? ' IS NOT NULL' : ' IS NULL') . ') AS sortempty_registration_certificate';
+    }
+
+    /**
+     * Build the WHERE clause of the search on the registration certificate column : the objects concerning a
+     * certificate whose registration number contains the searched text.
+     *
+     * A plate is written with dashes on the certificate (AB-123-CD) and often typed without them, or with
+     * spaces : both sides are compared without their dashes and spaces.
+     *
+     * @param  CommonObject $object      Listed object (control)
+     * @param  string       $searchValue Searched text
+     * @return string                    SQL to append to the WHERE, empty when nothing is left to search
+     */
+    protected function getRegistrationCertificateSearchWhere(CommonObject $object, string $searchValue): string
+    {
+        $plate = str_replace(['-', ' '], '', $searchValue);
+        if ($plate === '') {
+            return '';
+        }
+
+        $like       = ' LIKE \'%' . $this->db->escape($this->db->escapeforlike($plate)) . '%\'';
+        $conditions = [];
+        foreach (['rc.ref', 'rc.a_registration_number'] as $column) {
+            $conditions[] = 'REPLACE(REPLACE(' . $column . ', \'-\', \'\'), \' \', \'\')' . $like;
+        }
+
+        return ' AND EXISTS (SELECT 1' . $this->getRegistrationCertificateJoin($object) . ' AND eerc.fk_target = t.rowid AND (' . implode(' OR ', $conditions) . '))';
+    }
+
+    /**
+     * Load, for a whole page of listed objects, the ids of the registration certificates each one concerns,
+     * in registration number order : one query for the page instead of one per row.
+     *
+     * @param  CommonObject $object Listed object (control)
+     * @param  int[]        $ids    Ids to load
+     * @return array<int, int[]>    Certificate ids indexed by object id, an empty array for an object without any
+     */
+    protected function loadRegistrationCertificateIds(CommonObject $object, array $ids): array
+    {
+        $ids = array_filter(array_map('intval', $ids));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $sql  = 'SELECT eerc.fk_target, rc.rowid' . $this->getRegistrationCertificateJoin($object);
+        $sql .= ' AND eerc.fk_target IN (' . implode(', ', $ids) . ')';
+        $sql .= ' ORDER BY rc.ref';
+
+        // Ids without any certificate must still count as loaded, otherwise the caller reloads them one by one
+        $registrationCertificateIds = array_fill_keys($ids, []);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            return $registrationCertificateIds;
+        }
+
+        while ($obj = $this->db->fetch_object($resql)) {
+            // A control linked both to a certificate and to its lot meets the certificate twice
+            if (!in_array((int) $obj->rowid, $registrationCertificateIds[(int) $obj->fk_target], true)) {
+                $registrationCertificateIds[(int) $obj->fk_target][] = (int) $obj->rowid;
+            }
+        }
+        $this->db->free($resql);
+
+        return $registrationCertificateIds;
+    }
+
+    /**
+     * Return the registration certificates of DoliCar a listed object concerns, the ids of the whole list page
+     * being loaded at its first row. Each certificate is fetched once, however many objects of the page
+     * concern it : the controls of a vehicle are often listed together.
+     *
+     * @param  CommonObject $object Listed object (control)
+     * @return CommonObject[]       Registration certificates, in registration number order
+     * @throws Exception
+     */
+    protected function getRegistrationCertificates(CommonObject $object): array
+    {
+        global $conf;
+
+        if (!isset($conf->cache['digiqualiRegistrationCertificateIds'])) {
+            $conf->cache['digiqualiRegistrationCertificateIds'] = $this->loadRegistrationCertificateIds($object, $this->getListPageObjectIds());
+        }
+        if (!isset($conf->cache['digiqualiRegistrationCertificateIds'][$object->id])) {
+            // The page ids could not be determined, so load this row alone rather than show nothing
+            $conf->cache['digiqualiRegistrationCertificateIds'] += $this->loadRegistrationCertificateIds($object, [$object->id]);
+        }
+
+        $registrationCertificates = [];
+        foreach ($conf->cache['digiqualiRegistrationCertificateIds'][$object->id] ?? [] as $registrationCertificateId) {
+            if (!array_key_exists($registrationCertificateId, $conf->cache['digiqualiRegistrationCertificates'] ?? [])) {
+                // Resolved by its element type, as the linked objects are : DigiQuali does not depend on DoliCar
+                $registrationCertificate = fetchObjectByElement($registrationCertificateId, 'dolicar_registrationcertificatefr');
+
+                $conf->cache['digiqualiRegistrationCertificates'][$registrationCertificateId] = is_object($registrationCertificate) ? $registrationCertificate : null;
+            }
+            if ($conf->cache['digiqualiRegistrationCertificates'][$registrationCertificateId] !== null) {
+                $registrationCertificates[] = $conf->cache['digiqualiRegistrationCertificates'][$registrationCertificateId];
+            }
+        }
+
+        return $registrationCertificates;
+    }
+
+    /**
      * Overloading the printFieldListFrom function : replacing the parent's function with the one below
      *
      * @param  array       $parameters Hook metadata (context, etc...)
@@ -837,6 +989,15 @@ class ActionsDigiquali
                     $this->resprints = $this->getLinkedObjectSearchWhere($object, $searchValue);
                 }
                 return 1; // The column has no t.linked_object to filter on
+            }
+
+            if ($parameters['key'] == 'registration_certificate') {
+                $searchValue = trim((string) $parameters['val']);
+                if ($searchValue !== '' && $object instanceof CommonObject) {
+                    $this->resprints = $this->getRegistrationCertificateSearchWhere($object, $searchValue);
+                }
+                // The column has no t.registration_certificate to filter on
+                return 1;
             }
 
             if (!isset($conf->cache['objectsMetadata']) || empty($conf->cache['objectsMetadata'])) {
@@ -1545,6 +1706,15 @@ class ActionsDigiquali
                     foreach ($object->linkedObjects[$linkName] ?? [] as $linkedObject) {
                         $links[] = $linkedObject->getNomUrl(1);
                     }
+                }
+                // Always feed the column, an empty value would let the template fall back on a field the object does not have
+                $out[$parameters['key']] = !empty($links) ? implode('<br>', $links) : '&nbsp;';
+            }
+
+            if ($parameters['key'] == 'registration_certificate') {
+                $links = [];
+                foreach ($this->getRegistrationCertificates($object) as $registrationCertificate) {
+                    $links[] = $registrationCertificate->getNomUrl(1);
                 }
                 // Always feed the column, an empty value would let the template fall back on a field the object does not have
                 $out[$parameters['key']] = !empty($links) ? implode('<br>', $links) : '&nbsp;';
