@@ -97,8 +97,6 @@ Description : depuis la page publique de suivi d'un objet, un appui sur OK ou KO
 * Colonne **« Carte grise »** dans la liste des contrôles (avec DoliCar) : la carte grise rattachée au contrôle, ou celle du lot / numéro de série (VIN) qu'il contrôle. Recherche par immatriculation, avec ou sans tirets, et tri. Masquée par défaut : à cocher dans le choix des colonnes.
 * Création d'un contrôle : les deux champs « Projet » se distinguent, **« Projet (plan d'action du contrôle) »** et **« Projet (objet contrôlé) »** ; chaque objet contrôlé porte la même mention.
 
-<!-- 📸 Colonne Carte grise de la liste des contrôles : non capturée (colonne masquée par défaut, à afficher dans les préférences du compte de capture partagé ; immatriculations réelles dans la base) -->
-
 ### Application mobile
 
 * Bouton **« Installer l'application »** en tête de l'accueil de l'application : DigiQuali s'ouvre ensuite depuis l'écran d'accueil du téléphone.
