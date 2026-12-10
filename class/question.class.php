@@ -347,6 +347,8 @@ class Question extends SaturneObject
 
                $sheet->updateQuestionsAndGroupsPosition([], [], true);
 
+               // #2932: the event names the added question
+               $sheet->context['added_refs'] = [$this->ref];
                $sheet->call_trigger('SHEET_ADDQUESTION', $user);
            }
         }
@@ -707,19 +709,22 @@ class Question extends SaturneObject
 	}
 
 	/**
-	 *	Update questions position in sheet
+	 * Update the positions of the answers of the question
 	 *
-	 *	@param	array	$idsArray			Array containing position and ids of questions in sheet
+	 * @param  array $idsArray Answer ids by position
+	 * @return void
 	 */
 	public function updateAnswersPosition($idsArray)
 	{
+		$error = 0;
+
 		$this->db->begin();
 
 		foreach ($idsArray as $position => $answerId) {
 			$sql = 'UPDATE '. MAIN_DB_PREFIX . 'digiquali_answer';
-			$sql .= ' SET position =' . $position;
-			$sql .= ' WHERE fk_question = ' . $this->id;
-			$sql .= ' AND rowid =' . $answerId;
+			$sql .= ' SET position = ' . ((int) $position);
+			$sql .= ' WHERE fk_question = ' . ((int) $this->id);
+			$sql .= ' AND rowid = ' . ((int) $answerId);
 			$res = $this->db->query($sql);
 
 			if (!$res) {
@@ -856,11 +861,7 @@ class Question extends SaturneObject
 	 */
 	public function isAnswerInQuestionRange($answerValue): bool
 	{
-		$questionJson = json_decode($this->json, true);
-		$questionConfig = $questionJson['config'] ?? [];
-
-		$minAnswerValue = $questionConfig[$this->type]['answer-min-value'] ?? null;
-		$maxAnswerValue = $questionConfig[$this->type]['answer-max-value'] ?? null;
+		['min' => $minAnswerValue, 'max' => $maxAnswerValue] = $this->getAnswerBounds();
 		$hasMinAnswerValue = isset($minAnswerValue);
 		$hasMaxAnswerValue = isset($maxAnswerValue);
 		$hasMinAndMaxValues = $hasMinAnswerValue && $hasMaxAnswerValue;
@@ -874,6 +875,57 @@ class Question extends SaturneObject
 		}
 
 		return false;
+	}
+
+	/**
+	 * Bounds of a correct answer set on the question card (Percentage and Range questions)
+	 *
+	 * @return array ['min' => ?float, 'max' => ?float], null for a bound that is not set
+	 */
+	public function getAnswerBounds(): array
+	{
+		$questionJson   = json_decode((string) $this->json, true);
+		$questionConfig = $questionJson['config'][$this->type] ?? [];
+
+		return [
+			'min' => isset($questionConfig['answer-min-value']) ? (float) $questionConfig['answer-min-value'] : null,
+			'max' => isset($questionConfig['answer-max-value']) ? (float) $questionConfig['answer-max-value'] : null,
+		];
+	}
+
+	/**
+	 * Label of the type of the question, followed for a Percentage or Range question by the bounds of a correct answer
+	 * set on its card: the question list of a sheet shows them without opening each question
+	 *
+	 * @return string HTML
+	 */
+	public function getTypeLabelWithBounds(): string
+	{
+		global $langs;
+
+		$out = $langs->transnoentities($this->type);
+		if (!$this->canHaveBounds()) {
+			return $out;
+		}
+
+		['min' => $boundMin, 'max' => $boundMax] = $this->getAnswerBounds();
+		if ($boundMin === null && $boundMax === null) {
+			return $out;
+		}
+
+		$boundUnit   = $this->type == self::TYPE_PERCENTAGE ? ' %' : '';
+		$formatBound = function (float $bound) use ($langs, $boundUnit): string {
+			return str_replace('.', $langs->transnoentitiesnoconv('SeparatorDecimal'), (string) price2num($bound)) . $boundUnit;
+		};
+		if ($boundMin !== null && $boundMax !== null) {
+			$boundsLabel = $langs->transnoentities('AnswerCorrectBetween', $formatBound($boundMin), $formatBound($boundMax));
+		} elseif ($boundMin !== null) {
+			$boundsLabel = $langs->transnoentities('AnswerCorrectFrom', $formatBound($boundMin));
+		} else {
+			$boundsLabel = $langs->transnoentities('AnswerCorrectUpTo', $formatBound($boundMax));
+		}
+
+		return $out . '<br><span class="opacitymedium small">' . dol_escape_htmltag($boundsLabel) . '</span>';
 	}
 
 	/**
@@ -1043,22 +1095,6 @@ class Question extends SaturneObject
 		
 		return $earned . ' / ' . $this->points . ' ' . strtolower(($this->points > 1 ? $langs->trans('Points') : $langs->trans('Point')));
 	}
-
-	/**
-     * Get id of the parent group
-     *
-     * @return int
-     */
-    public function getParentGroupId()
-    {
-        $this->fetchObjectLinked(null, 'digiquali_questiongroup', $this->id, 'digiquali_question', 'OR', '', 'position');
-
-        if (isset($this->linkedObjectsIds['digiquali_questiongroup'])) {
-            return array_shift($this->linkedObjectsIds['digiquali_questiongroup']);
-        }
-		// 0 => sheet root
-        return 0;
-    }
 
 	/**
      * Display the question in the sheet card

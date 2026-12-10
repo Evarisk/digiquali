@@ -53,7 +53,8 @@ if (!$rights['sheets'] && !$rights['controls'] && !$rights['surveys']) {
 $title    = $langs->trans('Home');
 $help_url = 'FR:Module_DigiQuali';
 $moreJS   = ['/saturne/js/saturne.min.js', '/digiquali/js/digiquali.min.js'];
-$moreCSS  = ['/digiquali/css/digiquali.min.css'];
+// saturne.min.css carries the "install the application" banner
+$moreCSS  = ['/saturne/css/saturne.min.css', '/digiquali/css/digiquali.min.css'];
 
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
@@ -82,6 +83,12 @@ $pwaHeaderCenterHtml = '<div class="pwa-header-indicator"><i class="fas fa-home"
 require_once __DIR__ . '/../../core/tpl/frontend/digiquali_pwa_header.tpl.php';
 
 print '<div class="pwa-container pwa-home">';
+
+// "Install the application" banner, absent with a Saturne older than the template
+$saturnePwaInstallTpl = dol_buildpath('/saturne/core/tpl/frontend/saturne_pwa_install.tpl.php');
+if (file_exists($saturnePwaInstallTpl)) {
+    require_once $saturnePwaInstallTpl;
+}
 
 // Stat / quick-access cards
 print '<div class="pwa-stat-grid">';

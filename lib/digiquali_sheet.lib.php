@@ -66,3 +66,136 @@ function digiquali_sheet_config_notice_message(string $linkMessage, string $askA
 
     return $askAdminMessage;
 }
+
+/**
+ * Show a list of tags as the core shows the tags of an object (Form::showCategories()): a pill of the colour of each
+ * tag, linking to it. The core only shows the tags linked to an object, these ones are a list of ids (the default tags
+ * of the controls of a sheet)
+ *
+ * @param  int[]|string[] $categoryIds Ids of the tags, those not found are skipped
+ * @return string                      HTML of the list, empty when no tag is found
+ * @throws Exception
+ */
+function digiquali_show_category_list(array $categoryIds): string
+{
+    global $db;
+
+    require_once DOL_DOCUMENT_ROOT . '/categories/class/categorie.class.php';
+
+    $tags = [];
+    foreach ($categoryIds as $categoryId) {
+        $category = new Categorie($db);
+        if ((int) $categoryId <= 0 || $category->fetch((int) $categoryId) <= 0) {
+            continue;
+        }
+
+        // White text on a dark tag, black on a light one, as the core does
+        $textClass = (!empty($category->color) && colorIsLight($category->color)) ? 'categtextblack' : 'categtextwhite';
+
+        $tag  = '<li class="select2-search-choice-dolibarr noborderoncategories' . (empty($tags) ? ' nomarginleft' : '') . ' ' . $textClass . '" style="background: #' . dol_escape_htmltag($category->color ?: 'bbb') . ';">';
+        $tag .= '<a href="' . DOL_URL_ROOT . '/categories/viewcat.php?id=' . ((int) $category->id) . '&type=' . urlencode((string) $category->type) . '" class="' . $textClass . '">';
+        $tag .= img_picto('', 'category', 'class="paddingright"') . dol_escape_htmltag($category->label);
+        $tag .= '</a></li>';
+
+        $tags[] = $tag;
+    }
+
+    return empty($tags) ? '' : '<div class="select2-container-multi-dolibarr"><ul class="select2-choices-dolibarr">' . implode(' ', $tags) . '</ul></div>';
+}
+
+/**
+ * Name of the constant holding the default sheet of the controls of a type of object, set in the sheet setup
+ *
+ * @param  string $objectType Object type, key of saturne_get_objects_metadata() (productlot, thirdparty...)
+ * @return string             Constant name
+ */
+function digiquali_get_default_control_sheet_const_name(string $objectType): string
+{
+    return 'DIGIQUALI_DEFAULT_CONTROL_SHEET_' . dol_strtoupper($objectType);
+}
+
+/**
+ * Whether a sheet may control a type of object: a control sheet, locked, linked to that type. The control creation
+ * refuses the others
+ *
+ * @param  Sheet  $sheet      Sheet, fetched
+ * @param  string $objectType Object type, key of saturne_get_objects_metadata()
+ * @return bool               True if the sheet may control the type
+ */
+function digiquali_sheet_can_control(Sheet $sheet, string $objectType): bool
+{
+    if ($sheet->id <= 0 || $sheet->type != 'control' || (int) $sheet->status != Sheet::STATUS_LOCKED) {
+        return false;
+    }
+
+    $elementLinked = json_decode((string) $sheet->element_linked, true);
+
+    return is_array($elementLinked) && !empty($elementLinked[$objectType]);
+}
+
+/**
+ * Sheets that may control a type of object, by label
+ *
+ * The locked control sheets are read once per request: the sheet setup asks for every type of object
+ *
+ * @param  string  $objectType Object type, key of saturne_get_objects_metadata()
+ * @return Sheet[]             Sheets by id, empty when none
+ * @throws Exception
+ */
+function digiquali_get_controllable_sheets(string $objectType): array
+{
+    global $db;
+
+    static $controlSheets = null;
+
+    require_once __DIR__ . '/../class/sheet.class.php';
+
+    if ($controlSheets === null) {
+        $sheet         = new Sheet($db);
+        $controlSheets = $sheet->fetchAll('ASC', 'label', 0, 0, ['customsql' => "t.type = 'control' AND t.status = " . Sheet::STATUS_LOCKED]);
+        if (!is_array($controlSheets)) {
+            $controlSheets = [];
+        }
+    }
+
+    return array_filter($controlSheets, function (Sheet $sheet) use ($objectType): bool {
+        return digiquali_sheet_can_control($sheet, $objectType);
+    });
+}
+
+/**
+ * Default sheet of the controls of an object: the one set on the object (qc_default_sheet extrafield), else the one set
+ * for its type in the sheet setup
+ *
+ * A sheet that can no longer control the object (unlocked, archived, unlinked from the type, deleted) is skipped, the
+ * next one then applies
+ *
+ * @param  CommonObject $object     Controlled object
+ * @param  string       $objectType Object type, key of saturne_get_objects_metadata()
+ * @return Sheet|null               Default sheet, null when none applies
+ * @throws Exception
+ */
+function digiquali_get_default_control_sheet(CommonObject $object, string $objectType): ?Sheet
+{
+    global $db;
+
+    require_once __DIR__ . '/../class/sheet.class.php';
+
+    if (!isset($object->array_options['options_qc_default_sheet'])) {
+        $object->fetch_optionals();
+    }
+
+    $sheetIds = [
+        (int) ($object->array_options['options_qc_default_sheet'] ?? 0),
+        getDolGlobalInt(digiquali_get_default_control_sheet_const_name($objectType))
+    ];
+
+    foreach ($sheetIds as $sheetId) {
+        $sheet = new Sheet($db);
+        if ($sheetId > 0 && $sheet->fetch($sheetId) > 0 && digiquali_sheet_can_control($sheet, $objectType)) {
+            return $sheet;
+        }
+    }
+
+    return null;
+}

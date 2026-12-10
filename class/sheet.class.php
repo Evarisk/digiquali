@@ -242,8 +242,8 @@ class Sheet extends SaturneObject
     public $qc_frequency_unit = 'd';
 
     /**
-     * @var int|string|null Nature given to the controls made from this sheet : 1 mandatory, 0 informative. Each control
-     *                      keeps its own, changeable until it is locked.
+     * @var int|string|null Nature given to the controls made from this sheet : 1 mandatory, 0 informative. A control
+     *                      does not change it, only alignControls() does (#2931).
      */
     public $default_control_mandatory = 0;
 
@@ -642,11 +642,6 @@ class Sheet extends SaturneObject
 		dol_syslog(get_class($this) . "::selectSheetList", LOG_DEBUG);
 		$resql = $this->db->query($sql);
 		if ($resql) {
-			if ( ! $forcecombo) {
-				include_once DOL_DOCUMENT_ROOT . '/core/lib/ajax.lib.php';
-				$out .= ajax_combobox($htmlname, $events, 0);
-			}
-
 			// Construct $out and $outarray
 			$out .= '<select id="' . $htmlname . '" class="minwidth200 flat' . ($morecss ? ' ' . $morecss : '') . '"' . ($moreparam ? ' ' . $moreparam : '') . ' name="' . $htmlname . ($multiple ? '[]' : '') . '" ' . ($multiple ? 'multiple' : '') . '>' . "\n";
 
@@ -678,6 +673,12 @@ class Sheet extends SaturneObject
 				}
 			}
 			$out .= '</select>' . "\n";
+
+			// After the select, as in the core: printed before, it puts a space between the picto and the select
+			if ( ! $forcecombo) {
+				include_once DOL_DOCUMENT_ROOT . '/core/lib/ajax.lib.php';
+				$out .= ajax_combobox($htmlname, $events, 0);
+			}
 		} else {
 			dol_print_error($this->db);
 		}
@@ -703,9 +704,9 @@ class Sheet extends SaturneObject
         for ($position = 0; $position < count($questionIds); $position++) {
             $sql  = 'UPDATE '. MAIN_DB_PREFIX . 'element_element';
             $sql .= ' SET position = ' . $position;
-            $sql .= ' WHERE fk_source = ' . $this->id;
+            $sql .= ' WHERE fk_source = ' . ((int) $this->id);
             $sql .= ' AND sourcetype = \'digiquali_sheet\'';
-            $sql .= ' AND fk_target = ' . $questionIds[$position];
+            $sql .= ' AND fk_target = ' . ((int) $questionIds[$position]);
             $sql .= ' AND targettype = \'digiquali_question\'';
             $res  = $this->db->query($sql);
 
@@ -777,10 +778,10 @@ class Sheet extends SaturneObject
         if (!empty($questionIds)) {
             foreach($questionIds as $position => $questionId) {
                 $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-                $sql .= ' SET position = ' . $position;
-                $sql .= ' WHERE fk_source = ' . $this->id;
+                $sql .= ' SET position = ' . ((int) $position);
+                $sql .= ' WHERE fk_source = ' . ((int) $this->id);
                 $sql .= ' AND sourcetype = "digiquali_sheet"';
-                $sql .= ' AND fk_target = ' . $questionId;
+                $sql .= ' AND fk_target = ' . ((int) $questionId);
                 $sql .= ' AND targettype = "digiquali_question"';
 
                 $res = $this->db->query($sql);
@@ -794,10 +795,10 @@ class Sheet extends SaturneObject
         if (!empty($questionGroupIds)) {
             foreach($questionGroupIds as $position => $questionGroupId) {
                 $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-                $sql .= ' SET position = ' . $position;
-                $sql .= ' WHERE fk_source = ' . $this->id;
+                $sql .= ' SET position = ' . ((int) $position);
+                $sql .= ' WHERE fk_source = ' . ((int) $this->id);
                 $sql .= ' AND sourcetype = "digiquali_sheet"';
-                $sql .= ' AND fk_target = ' . $questionGroupId;
+                $sql .= ' AND fk_target = ' . ((int) $questionGroupId);
                 $sql .= ' AND targettype = "digiquali_questiongroup"';
 
                 $res = $this->db->query($sql);
@@ -979,7 +980,7 @@ class Sheet extends SaturneObject
                     $groupHasQuestions = !empty($questionsInGroup);
                     $out .= '  <li class="group-item ' . ($typeSelected == 'questiongroup' && $idSelected == $questionOrGroup->id ? 'selected' : '') . '" data-id="' . $questionOrGroup->id . '">';
                     $out .= '    <span class="icon fas ' . ($groupHasQuestions ? 'fa-chevron-right' : '') . ' fa-fw toggle-group-in-tree"></span>';
-                    $out .= '    <span class="icon fas fa-folder fa-2x"></span>';
+                    $out .= '    <span class="icon fas fa-folder fa-2x fa-fw"></span>';
                     $out .= '    <a href="' . $questionGroupCardUrl . '?id=' . $questionOrGroup->id . '&sheet_id=' . $this->id . '" class="group-item-link">';
                     $out .= '      <div class="title-container">';
                     $out .= '        <span class="ref">' . $questionOrGroup->ref . '</span>';
@@ -987,7 +988,8 @@ class Sheet extends SaturneObject
                     $out .= '      </div>';
                     $out .= '    </a>';
                     $out .= '    <div class="add-object-container">';
-                    $out .= '      <a id="newQuestion" href="' . $questionCardUrl . '?action=create&sheet_id=' . $this->id . '">';
+                    // The question is created inside this group, not at the root of the sheet
+                    $out .= '      <a id="newQuestion" href="' . $questionCardUrl . '?action=create&sheet_id=' . $this->id . '&question_group_id=' . $questionOrGroup->id . '">';
                     $out .= '        <div class="wpeo-button button-square-30 wpeo-tooltip-event" data-direction="bottom" data-color="light" aria-label="' . $langs->trans('NewQuestion') . '">';
                     $out .= '          <strong>' . $modQuestion->prefix . '</strong><span class="button-add animated fas fa-plus-circle"></span>';
                     $out .= '        </div>';
@@ -998,8 +1000,10 @@ class Sheet extends SaturneObject
                     if ($groupHasQuestions) {
                         $out .= '  <ul class="sub-questions collapsed">';
                         foreach ($questionsInGroup as $q) {
-                            $out .= '    <li class="question-item '. ($typeSelected == 'question' && $idSelected == $q->id && $parentGroupId == $questionOrGroup->id ? 'selected' : '') .'" data-id="'. $q->id .'" data-parent-id="'. $q->getParentGroupId().'">';
-                            $out .= '      <span class="icon fas fa-question fa-2x"></span>';
+                            // Parent in this sheet: the group listed above, whatever the other groups of the question (#2882)
+                            $out .= '    <li class="question-item '. ($typeSelected == 'question' && $idSelected == $q->id && $parentGroupId == $questionOrGroup->id ? 'selected' : '') .'" data-id="'. $q->id .'" data-parent-id="'. $questionOrGroup->id .'">';
+                            $out .= '      <span class="icon fas fa-fw tree-toggle-spacer"></span>';
+                            $out .= '      <span class="icon fas fa-question fa-2x fa-fw"></span>';
                             $out .= '      <a href="'. $questionCardUrl . '?id=' . $q->id . '&sheet_id='. $this->id .'&question_group_id='. $questionOrGroup->id .'" class="question-item-link">';
                             $out .= '        <div class="title-container">';
                             $out .= '            <span class="ref">' . $q->ref . '</span>';
@@ -1012,7 +1016,9 @@ class Sheet extends SaturneObject
                     }
                 } else {
                     $out .= '  <li class="question-item '. ($typeSelected == 'question' && $idSelected == $questionOrGroup->id ? 'selected' : '') .'" data-id="'. $questionOrGroup->id .'" data-parent-id="0">';
-                    $out .= '    <span class="icon fas fa-question fa-2x" ></span>';
+                    // Same slot as the chevron of a group: the items of one level stay aligned, like the GP/UT tree of Digirisk
+                    $out .= '    <span class="icon fas fa-fw tree-toggle-spacer"></span>';
+                    $out .= '    <span class="icon fas fa-question fa-2x fa-fw"></span>';
                     $out .= '    <a href="'. $questionCardUrl . '?id=' . $questionOrGroup->id . '&sheet_id='. $this->id .'" class="question-item-link">';
                     $out .= '      <div class="title-container">';
                     $out .= '          <span class="ref">' . $questionOrGroup->ref . '</span>';
@@ -1026,10 +1032,6 @@ class Sheet extends SaturneObject
 
             $out .= '<script>
                         $(document).ready(function() {
-                            if (localStorage.maximized == "false") {
-                                $("#id-left").attr("style", "display:none !important");
-                            }
-
                             var container = document.querySelector(".navigation-container");
                             if (container) {
                                 var selectedEl = container.querySelector(".group-item.selected, .question-item.selected");

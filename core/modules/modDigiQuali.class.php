@@ -33,7 +33,7 @@ class modDigiQuali extends DolibarrModules
 	/**
 	 * @var int[] Minimum version of Saturne required by module, same format as need_dolibarr_version: checked by init() and by the Saturne index page
 	 */
-	public $need_saturne_version = [23, 10, 1];
+	public $need_saturne_version = [23, 13, 0];
 
 	/**
 	 * Constructor. Define names, constants, directories, boxes, permissions
@@ -82,7 +82,7 @@ class modDigiQuali extends DolibarrModules
 		$this->editor_url = 'https://evarisk.com/';
 
 		// Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated' or a version string like 'x.y.z'
-		$this->version = '23.5.0';
+		$this->version = '23.6.0';
 		// Url to the file with your last numberversion of this module
 		//$this->url_last_version = 'http://www.example.com/versionmodule.txt';
 
@@ -1087,6 +1087,13 @@ class modDigiQuali extends DolibarrModules
         }
 
         require_once __DIR__ . '/../../lib/digiquali_linked_object.lib.php';
+
+        // The contract was offered twice, under its legacy alias too : its constant and the sheets saved under it move to
+        // the entry it duplicates (Evarisk/Saturne#1201), before the links are aligned below
+        if (digiquali_run_linked_object_alias_backward() < 0) {
+            $this->error = $this->db->lasterror();
+            return -1;
+        }
 
         // Constants must be written before _init(), which inserts the tabs the constructor computed.
         if (getDolGlobalInt('DIGIQUALI_LINKED_OBJECT_BACKWARD') == 0) {

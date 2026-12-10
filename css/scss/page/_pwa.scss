@@ -129,6 +129,11 @@ body.template-pwa {
 }
 
 /* ----- Dashboard ----- */
+/* The "install the application" banner of Saturne opens the home screen, above the counters */
+.pwa-home .saturne-pwa-install {
+  margin-bottom: 12px;
+}
+
 .pwa-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -426,4 +431,72 @@ body.template-pwa {
   .pwa-nav-item {
     font-size: 10px;
   }
+}
+
+/* ----- Answer screen: photos, voice messages and comment of a control, after its questions ----- */
+// A card like the header of the screen
+.pwa-answer-control-medias {
+  padding: 1em;
+  border-radius: 12px;
+  background: $pwa-card-bg;
+  box-shadow: 0 4px 4px rgba(27, 100, 168, 0.15);
+
+  // Read only : the audio part of the Saturne block still offers to record, the server would refuse it
+  &--readonly .saturne-start-recording {
+    display: none;
+  }
+}
+
+.pwa-answer-control-medias__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: $pwa-text;
+  font-size: 15px;
+  font-weight: 700;
+
+  i {
+    color: $pwa-muted;
+  }
+}
+
+// The photo and audio parts side by side, without the spacing they keep for a list of questions
+.pwa-answer-control-medias__blocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
+  .linked-medias {
+    gap: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .saturne-audio-controls {
+    margin-top: 0;
+  }
+}
+
+.pwa-answer-control-medias__comment {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid $pwa-border;
+  border-radius: 10px;
+  color: $pwa-text;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.pwa-answer-control-medias__state {
+  min-height: 1em;
+  margin-top: 4px;
+  color: $pwa-muted;
+  font-size: 12px;
+  text-align: right;
 }

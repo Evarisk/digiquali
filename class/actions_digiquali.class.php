@@ -165,6 +165,15 @@ class ActionsDigiquali
             $this->resprints = $out;
         }
 
+        // The public interface button of the banner (formDolBanner) and the quick control creator of the product card
+        // (formObjectOptions) are styled by the DigiQuali stylesheet, which a native page does not load
+        if (preg_match('/\b(productcard|productlotcard)\b/', $parameters['context'])) {
+            dol_include_once('/saturne/lib/asset.lib.php');
+
+            $this->resprints = '<!-- Includes CSS added by module digiquali -->';
+            $this->resprints .= '<link rel="stylesheet" type="text/css" href="' . saturne_asset_full_url('/digiquali/css/digiquali.min.css') . '">';
+        }
+
         return 0; // or return 1 to replace standard code
     }
 
@@ -225,6 +234,9 @@ class ActionsDigiquali
     {
         global $langs;
 
+        // The core does not empty the output between two hooks: what addHtmlHeader printed in the head would be printed again here
+        $this->resprints = '';
+
         if (preg_match('/digiqualiview|digiqualistandardagenda|digiqualielementdocument|digiqualielementagenda/', $parameters['context'])) {
             require_once __DIR__ . '/../class/digiqualielement.class.php';
 
@@ -266,12 +278,17 @@ class ActionsDigiquali
      *
      * @param  array       $parameters Hook metadata (context, etc...)
      * @param  object|null $object     Current object
+     * @param  string|null $action     Current action (create, edit or empty on the view of the card)
      * @return int                     0 < on error, 0 on success, 1 to replace standard code
      * @throws Exception
      */
-    public function formObjectOptions(array $parameters, ?object $object): int
+    public function formObjectOptions(array $parameters, ?object $object, ?string $action = ''): int
     {
         global $conf, $extrafields, $langs;
+
+        // The core does not empty the output between two hooks: what an earlier one left (the stylesheet of the
+        // product card) would be printed in the field table
+        $this->resprints = '';
 
         // Public ticket page: the core passes an ActionsTicket, not a Dolibarr element, nothing to add
         if (!is_object($object) || empty($object->element)) {
@@ -290,7 +307,7 @@ class ActionsDigiquali
             if ($objectMetadata['tab_type'] == $object->element) {
                 if (strpos($parameters['context'], $objectMetadata['hook_name_card']) !== false) {
                     $picto            = img_picto('', 'fontawesome_fa-clipboard-check_fas_#d35968', 'class="pictofixedwidth"');
-                    $extraFieldsNames = ['qc_frequency', 'control_history_link'];
+                    $extraFieldsNames = ['qc_frequency', 'qc_default_sheet', 'control_history_link'];
                     foreach ($extraFieldsNames as $extraFieldsName) {
                         if (isset($extrafields->attributes[$object->table_element]['label'][$extraFieldsName])) {
                             $extrafields->attributes[$object->table_element]['label'][$extraFieldsName] = $picto . $langs->transnoentities($extrafields->attributes[$object->table_element]['label'][$extraFieldsName]);
@@ -300,11 +317,86 @@ class ActionsDigiquali
             }
         }
 
-        if (strpos($parameters['context'], 'productlotcard') !== false) {
+        // The extrafield only reserves the row, the link is computed. On a product, only once the module has added it
+        // (reactivation or link setup), the first display creating the short URL
+        if (preg_match('/\bproductlotcard\b|\bproductcard\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
             $object->array_options['options_control_history_link'] = $this->getPublicControlHistoryLink($object);
         }
 
+        // On the view of the product card only: the creation and edit forms call this hook too
+        if (preg_match('/\bproductcard\b/', $parameters['context']) && $object->element == 'product' && $object->id > 0 && !in_array($action, ['create', 'edit'], true)) {
+            $this->resprints = $this->getQuickControlCreator($object, 'product', $objectsMetadata['product'] ?? []);
+        }
+
         return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Overloading the formDolBanner function : replacing the parent's function with the one below
+     *
+     * @param  array       $parameters Hook metadata (context, etc...), morehtmlref by reference
+     * @param  object|null $object     Object of the banner
+     * @return int                     0 < on error, 0 on success, 1 to replace standard code
+     * @throws Exception
+     */
+    public function formDolBanner(array $parameters, ?object $object): int
+    {
+        global $extrafields, $langs;
+
+        // The core appends the output of the hook to the reference: what an earlier hook left must not land there
+        $this->resprints = '';
+
+        // A button next to the reference opens the public interface, the objects that have one carrying its extrafield
+        if ($object instanceof CommonObject && $object->id > 0 && preg_match('/\b(productcard|productlotcard)\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
+            $langs->load('digiquali@digiquali');
+
+            // On a line of its own under the reference, after what the card already stacks there (the label of a product)
+            $button  = '<div class="refidno digiquali-public-control-banner">';
+            $button .= '<a class="digiquali-public-control-button" href="' . dol_escape_htmltag($this->getPublicControlHistoryUrl($object)) . '" target="_blank" title="' . dol_escape_htmltag($langs->trans('PublicControl')) . '">';
+            $button .= '<img class="digiquali-public-control-button__logo" src="' . dol_buildpath('/digiquali/img/digiquali_color.svg', 1) . '" alt="DigiQuali">';
+            $button .= $langs->trans('OpenPublicControl');
+            $button .= '<i class="fas fa-external-link-alt digiquali-public-control-button__external"></i>';
+            $button .= '</a>';
+            $button .= '</div>';
+
+            $parameters['morehtmlref'] .= $button;
+        }
+
+        return 0; // or return 1 to replace standard code
+    }
+
+    /**
+     * Quick creation of a control from the card of the controlled object: a row of the field table with the control
+     * models linked to the object type and a "+" that creates the control at once, as on the vehicle card of DoliCar
+     *
+     * @param  CommonObject $object         Controlled object
+     * @param  string       $objectType     Key of the object type in the Saturne metadata and in the models links, e.g. product
+     * @param  array        $objectMetadata Saturne metadata of the object type (post_name, link_name)
+     * @return string                       Table row, empty when the link is disabled, the user cannot create a control or no model is linked
+     * @throws Exception
+     */
+    protected function getQuickControlCreator(CommonObject $object, string $objectType, array $objectMetadata): string
+    {
+        global $langs, $user;
+
+        if (empty($objectMetadata) || !getDolGlobalInt('DIGIQUALI_SHEET_LINK_' . dol_strtoupper($objectType)) || !$user->hasRight('digiquali', 'control', 'write')) {
+            return '';
+        }
+
+        require_once __DIR__ . '/sheet.class.php';
+
+        // Locked models only: the control card refuses the others
+        $sheet              = new Sheet($this->db);
+        $quickControlSheets = $sheet->fetchAll('ASC', 'label', 0, 0, ['customsql' => "t.type = 'control' AND t.status = " . Sheet::STATUS_LOCKED . " AND t.element_linked LIKE '%\"" . $this->db->escape($objectType) . "\"%'"]);
+        if (!is_array($quickControlSheets) || empty($quickControlSheets)) {
+            return '';
+        }
+
+        $quickControlMetadata = $objectMetadata;
+
+        ob_start();
+        include __DIR__ . '/../core/tpl/control/control_quick_create.tpl.php';
+        return ob_get_clean();
     }
 
     /**
@@ -332,6 +424,7 @@ class ActionsDigiquali
         if (preg_match('/surveylist|controllist/', $parameters['context']) && $object instanceof CommonObject) {
             $this->resprints .= $this->getLinkedElementSortSelect($object, (string) $sortfield, (string) $sortorder);
             $this->resprints .= $this->getLinkedObjectSortSelect($object, (string) $sortfield, (string) $sortorder);
+            $this->resprints .= $this->getRegistrationCertificateSortSelect($object, (string) $sortfield, (string) $sortorder);
         }
 
         return 0; // or return 1 to replace standard code
@@ -695,6 +788,157 @@ class ActionsDigiquali
     }
 
     /**
+     * Return the FROM and WHERE that walk from the links of a listed object to the registration certificates
+     * of DoliCar it concerns.
+     *
+     * A vehicle of DoliCar is the lot/serial (the VIN) its registration certificate carries : a control
+     * concerns the certificate linked to it, and the one of the lot/serial it is linked to. The caller
+     * appends the condition on eerc.fk_target, the certificate being aliased rc.
+     *
+     * @param  CommonObject $object Listed object (control), giving the link target type
+     * @return string               SQL, from FROM to the end of a WHERE that more conditions can follow
+     */
+    protected function getRegistrationCertificateJoin(CommonObject $object): string
+    {
+        $sql  = ' FROM ' . $this->db->prefix() . 'element_element AS eerc';
+        $sql .= ' INNER JOIN ' . $this->db->prefix() . 'dolicar_registrationcertificatefr AS rc ON (';
+        $sql .= '(eerc.sourcetype = \'dolicar_registrationcertificatefr\' AND rc.rowid = eerc.fk_source)';
+        $sql .= ' OR (eerc.sourcetype = \'productlot\' AND rc.fk_lot = eerc.fk_source))';
+        $sql .= ' WHERE eerc.targettype = \'' . $this->db->escape($object->module . '_' . $object->element) . '\'';
+
+        return $sql;
+    }
+
+    /**
+     * Build the SELECT expressions that let the list be sorted on its registration certificate column : the
+     * first registration number of the listed object, and a flag keeping the objects without any certificate
+     * at the bottom whatever the direction, as for the controlled object column.
+     *
+     * The expressions are emitted only when the list is sorted on that column.
+     *
+     * @param  CommonObject $object    Listed object (control)
+     * @param  string       $sortfield Requested sort field(s), comma separated
+     * @param  string       $sortorder Requested sort order(s), comma separated
+     * @return string                  SQL to append to the SELECT, empty when the column is not sorted on
+     */
+    protected function getRegistrationCertificateSortSelect(CommonObject $object, string $sortfield, string $sortorder): string
+    {
+        if (!isset($object->fields['registration_certificate']) || !in_array('sortvalue_registration_certificate', array_map('trim', explode(',', $sortfield)), true)) {
+            return '';
+        }
+
+        // The direction is repeated for every token by saturne_get_title_field_of_list, so the first one
+        // is the direction the empty flag will be sorted with
+        $isDescending = (bool) preg_match('/^desc/i', trim((string) (explode(',', $sortorder)[0] ?? '')));
+
+        $sortValue = '(SELECT rc.ref' . $this->getRegistrationCertificateJoin($object) . ' AND eerc.fk_target = t.rowid ORDER BY rc.ref LIMIT 1)';
+
+        return ', ' . $sortValue . ' AS sortvalue_registration_certificate, (' . $sortValue . ($isDescending ? ' IS NOT NULL' : ' IS NULL') . ') AS sortempty_registration_certificate';
+    }
+
+    /**
+     * Build the WHERE clause of the search on the registration certificate column : the objects concerning a
+     * certificate whose registration number contains the searched text.
+     *
+     * A plate is written with dashes on the certificate (AB-123-CD) and often typed without them, or with
+     * spaces : both sides are compared without their dashes and spaces.
+     *
+     * @param  CommonObject $object      Listed object (control)
+     * @param  string       $searchValue Searched text
+     * @return string                    SQL to append to the WHERE, empty when nothing is left to search
+     */
+    protected function getRegistrationCertificateSearchWhere(CommonObject $object, string $searchValue): string
+    {
+        $plate = str_replace(['-', ' '], '', $searchValue);
+        if ($plate === '') {
+            return '';
+        }
+
+        $like       = ' LIKE \'%' . $this->db->escape($this->db->escapeforlike($plate)) . '%\'';
+        $conditions = [];
+        foreach (['rc.ref', 'rc.a_registration_number'] as $column) {
+            $conditions[] = 'REPLACE(REPLACE(' . $column . ', \'-\', \'\'), \' \', \'\')' . $like;
+        }
+
+        return ' AND EXISTS (SELECT 1' . $this->getRegistrationCertificateJoin($object) . ' AND eerc.fk_target = t.rowid AND (' . implode(' OR ', $conditions) . '))';
+    }
+
+    /**
+     * Load, for a whole page of listed objects, the ids of the registration certificates each one concerns,
+     * in registration number order : one query for the page instead of one per row.
+     *
+     * @param  CommonObject $object Listed object (control)
+     * @param  int[]        $ids    Ids to load
+     * @return array<int, int[]>    Certificate ids indexed by object id, an empty array for an object without any
+     */
+    protected function loadRegistrationCertificateIds(CommonObject $object, array $ids): array
+    {
+        $ids = array_filter(array_map('intval', $ids));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $sql  = 'SELECT eerc.fk_target, rc.rowid' . $this->getRegistrationCertificateJoin($object);
+        $sql .= ' AND eerc.fk_target IN (' . implode(', ', $ids) . ')';
+        $sql .= ' ORDER BY rc.ref';
+
+        // Ids without any certificate must still count as loaded, otherwise the caller reloads them one by one
+        $registrationCertificateIds = array_fill_keys($ids, []);
+
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            return $registrationCertificateIds;
+        }
+
+        while ($obj = $this->db->fetch_object($resql)) {
+            // A control linked both to a certificate and to its lot meets the certificate twice
+            if (!in_array((int) $obj->rowid, $registrationCertificateIds[(int) $obj->fk_target], true)) {
+                $registrationCertificateIds[(int) $obj->fk_target][] = (int) $obj->rowid;
+            }
+        }
+        $this->db->free($resql);
+
+        return $registrationCertificateIds;
+    }
+
+    /**
+     * Return the registration certificates of DoliCar a listed object concerns, the ids of the whole list page
+     * being loaded at its first row. Each certificate is fetched once, however many objects of the page
+     * concern it : the controls of a vehicle are often listed together.
+     *
+     * @param  CommonObject $object Listed object (control)
+     * @return CommonObject[]       Registration certificates, in registration number order
+     * @throws Exception
+     */
+    protected function getRegistrationCertificates(CommonObject $object): array
+    {
+        global $conf;
+
+        if (!isset($conf->cache['digiqualiRegistrationCertificateIds'])) {
+            $conf->cache['digiqualiRegistrationCertificateIds'] = $this->loadRegistrationCertificateIds($object, $this->getListPageObjectIds());
+        }
+        if (!isset($conf->cache['digiqualiRegistrationCertificateIds'][$object->id])) {
+            // The page ids could not be determined, so load this row alone rather than show nothing
+            $conf->cache['digiqualiRegistrationCertificateIds'] += $this->loadRegistrationCertificateIds($object, [$object->id]);
+        }
+
+        $registrationCertificates = [];
+        foreach ($conf->cache['digiqualiRegistrationCertificateIds'][$object->id] ?? [] as $registrationCertificateId) {
+            if (!array_key_exists($registrationCertificateId, $conf->cache['digiqualiRegistrationCertificates'] ?? [])) {
+                // Resolved by its element type, as the linked objects are : DigiQuali does not depend on DoliCar
+                $registrationCertificate = fetchObjectByElement($registrationCertificateId, 'dolicar_registrationcertificatefr');
+
+                $conf->cache['digiqualiRegistrationCertificates'][$registrationCertificateId] = is_object($registrationCertificate) ? $registrationCertificate : null;
+            }
+            if ($conf->cache['digiqualiRegistrationCertificates'][$registrationCertificateId] !== null) {
+                $registrationCertificates[] = $conf->cache['digiqualiRegistrationCertificates'][$registrationCertificateId];
+            }
+        }
+
+        return $registrationCertificates;
+    }
+
+    /**
      * Overloading the printFieldListFrom function : replacing the parent's function with the one below
      *
      * @param  array       $parameters Hook metadata (context, etc...)
@@ -710,9 +954,11 @@ class ActionsDigiquali
         }
 
         // The join serves the search on the columns per element type. A list with the single linked object
-        // column filters through EXISTS instead, and the join would return an object once per linked element
+        // column filters through EXISTS instead, and the join would return an object once per linked element.
+        // The link of a response to its collect session is no linked object to filter on : joined, it listed the
+        // response once more (see lib/digiquali_survey.lib.php)
         if (preg_match('/surveylist|controllist/', $parameters['context']) && !isset($object->fields['linked_object'])) {
-            $sql = ' LEFT JOIN ' . $this->db->prefix() . 'element_element AS ee ON (t.rowid = ee.fk_target AND ee.targettype = "' . $object->module . '_' . $object->element . '")';
+            $sql = ' LEFT JOIN ' . $this->db->prefix() . 'element_element AS ee ON (t.rowid = ee.fk_target AND ee.targettype = "' . $object->module . '_' . $object->element . '" AND ee.sourcetype <> "digiquali_surveysession")';
             $this->resprints = $sql;
         }
 
@@ -743,6 +989,15 @@ class ActionsDigiquali
                     $this->resprints = $this->getLinkedObjectSearchWhere($object, $searchValue);
                 }
                 return 1; // The column has no t.linked_object to filter on
+            }
+
+            if ($parameters['key'] == 'registration_certificate') {
+                $searchValue = trim((string) $parameters['val']);
+                if ($searchValue !== '' && $object instanceof CommonObject) {
+                    $this->resprints = $this->getRegistrationCertificateSearchWhere($object, $searchValue);
+                }
+                // The column has no t.registration_certificate to filter on
+                return 1;
             }
 
             if (!isset($conf->cache['objectsMetadata']) || empty($conf->cache['objectsMetadata'])) {
@@ -910,7 +1165,7 @@ class ActionsDigiquali
             }
             if (preg_match('/' . $objectMetadata['hook_name_list'] . '|projecttaskscard/', $parameters['context'])) {
                 $picto            = img_picto('', 'fontawesome_fa-clipboard-check_fas_#d35968', 'class="pictofixedwidth"');
-                $extraFieldsNames = ['qc_frequency', 'control_history_link'];
+                $extraFieldsNames = ['qc_frequency', 'qc_default_sheet', 'control_history_link'];
                 foreach ($extraFieldsNames as $extraFieldsName) {
                     if (isset($extrafields->attributes[$object->table_element]['label'][$extraFieldsName])) {
                         $extrafields->attributes[$object->table_element]['label'][$extraFieldsName] = $picto . $langs->transnoentities($extrafields->attributes[$object->table_element]['label'][$extraFieldsName]);
@@ -931,11 +1186,24 @@ class ActionsDigiquali
      */
     public function printFieldListValue(array $parameters): int
     {
+        global $extrafields;
+
+        $listedObject = null;
         if (strpos($parameters['context'], 'product_lotlist') !== false) {
-            $out = $this->getPublicControlHistoryLink($parameters['object']); ?>
+            $listedObject = $parameters['object'];
+        } elseif (preg_match('/\bproductservicelist\b/', $parameters['context']) && !empty($parameters['obj']->rowid) && !empty($parameters['arrayfields']['ef.control_history_link']['checked'])) {
+            // The product list passes the row only: its id is all the link needs
+            require_once DOL_DOCUMENT_ROOT . '/product/class/product.class.php';
+
+            $listedObject     = new Product($this->db);
+            $listedObject->id = (int) $parameters['obj']->rowid;
+        }
+
+        if ($listedObject !== null && isset($extrafields->attributes[$listedObject->table_element]['label']['control_history_link'])) {
+            $out = $this->getPublicControlHistoryLink($listedObject); ?>
             <script>
                 var outJS             = <?php echo json_encode($out); ?>;
-                var publicControlCell = $('.liste > tbody > tr.oddeven').find('td[data-key="product_lot.control_history_link"]').last();
+                var publicControlCell = $('.liste > tbody > tr.oddeven').find('td[data-key="<?php echo $listedObject->table_element; ?>.control_history_link"]').last();
                 publicControlCell.html(outJS);
             </script>
             <?php
@@ -1125,6 +1393,11 @@ class ActionsDigiquali
                     'name'        => 'ShowLastControlFirstOnPublicHistory',
                     'description' => 'ShowLastControlFirstOnPublicHistoryDescription',
                     'code'        => 'DIGIQUALI_SHOW_LAST_CONTROL_FIRST_ON_PUBLIC_HISTORY',
+                ],
+                'ShowPendingControlsOnPublicHistory' => [
+                    'name'        => 'ShowPendingControlsOnPublicHistory',
+                    'description' => 'ShowPendingControlsOnPublicHistoryDescription',
+                    'code'        => 'DIGIQUALI_SHOW_PENDING_CONTROLS_ON_PUBLIC_HISTORY',
                 ],
                 'ShowAddControlButtonOnPublicInterface' => [
                     'name'        => 'ShowAddControlButtonOnPublicInterface',
@@ -1438,6 +1711,15 @@ class ActionsDigiquali
                 $out[$parameters['key']] = !empty($links) ? implode('<br>', $links) : '&nbsp;';
             }
 
+            if ($parameters['key'] == 'registration_certificate') {
+                $links = [];
+                foreach ($this->getRegistrationCertificates($object) as $registrationCertificate) {
+                    $links[] = $registrationCertificate->getNomUrl(1);
+                }
+                // Always feed the column, an empty value would let the template fall back on a field the object does not have
+                $out[$parameters['key']] = !empty($links) ? implode('<br>', $links) : '&nbsp;';
+            }
+
             // The controls tab of a product carries a warehouse column on its lots/serials list. A
             // control has no warehouse of its own : it gets the ones holding the lot it concerns,
             // read from the stock map the page cached
@@ -1530,8 +1812,14 @@ class ActionsDigiquali
                 if ($parameters['key'] == 'average_percentage_questions') {
                     $out[$parameters['key']] = round($mean, 2) . ' %';
                 } elseif ($parameters['key'] == 'verdict_object') {
-                    $isCorrect = $object->isCorrect();
-                    $out[$parameters['key']] = '<span class="wpeo-button button-' . ($isCorrect ? 'green' : 'red') . ' badge-status' . '">' . ($isCorrect ? $langs->transnoentities('OK') : $langs->transnoentities('KO')) . '</span>';
+                    // A survey nobody answered yet is not failed: N/A, not KO (same computation as Survey::isCorrect())
+                    [$numberOfAnsweredQuestions, , $correctPoints, $totalPoints, $atLeastOneIncorrectSubGroup] = $object->calculatePoints();
+                    if (empty($numberOfAnsweredQuestions)) {
+                        $out[$parameters['key']] = '<span class="wpeo-button button-grey badge-status">' . $langs->transnoentities('NotApplicable') . '</span>';
+                    } else {
+                        $isCorrect = !$atLeastOneIncorrectSubGroup && $object->isCorrectFromPoints($correctPoints, $totalPoints);
+                        $out[$parameters['key']] = '<span class="wpeo-button button-' . ($isCorrect ? 'green' : 'red') . ' badge-status' . '">' . ($isCorrect ? $langs->transnoentities('OK') : $langs->transnoentities('KO')) . '</span>';
+                    }
                 }
             }
 

@@ -134,10 +134,10 @@ if (!empty($object->projectid)) {
 
 $objectsMetadata = saturne_get_objects_metadata();
 
-$permissiontoread       = $user->rights->digiquali->control->read;
-$permissiontoadd        = $user->rights->digiquali->control->write; // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
-$permissiontodelete     = $user->rights->digiquali->control->delete || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
-$permissiontosetverdict = $user->rights->digiquali->control->setverdict;
+$permissiontoread       = $user->hasRight('digiquali', 'control', 'read');
+$permissiontoadd        = $user->hasRight('digiquali', 'control', 'write'); // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
+$permissiontodelete     = $user->hasRight('digiquali', 'control', 'delete') || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
+$permissiontosetverdict = $user->hasRight('digiquali', 'control', 'setverdict');
 
 // Permissions for tasks management, the corrective actions being project tasks. A control whose content
 // is read-only keeps its action plan visible but no longer editable, unless the setting reopens it
@@ -181,8 +181,8 @@ if (empty($resHook)) {
         }
     }
 
-	// Action clone object
-	if ($action == 'confirm_clone' && $confirm == 'yes') {
+	// Action clone object: #2929 a clone is a creation, it needs the write right
+	if ($action == 'confirm_clone' && $confirm == 'yes' && $permissiontoadd) {
         $options['label']              = GETPOST('clone_label');
         $options['fk_user_controller'] = GETPOSTINT('clone_fk_user_controller');
         $options['answers']            = GETPOST('clone_answers');
@@ -462,7 +462,7 @@ if ($action == 'create') {
         print '<tr><td class="fieldrequired">' . ($source != 'pwa' ? $langs->trans('Sheet') : img_picto('', $sheet->picto . '_2em', 'class="pictofixedwidth"')) . '</td><td>';
         print ($source != 'pwa' ? img_picto('', $sheet->picto, 'class="pictofixedwidth"') : '') . $sheet->selectSheetList(GETPOST('fk_sheet') ?: $sheet->id, 'fk_sheet', $filter, 1);
         if ($source != 'pwa') {
-            print '<a class="butActionNew" href="' . dol_buildpath('/digiquali/view/sheet/sheet_card.php', 1) . '?action=create" target="_blank"><span class="fa fa-plus-circle valignmiddle paddingleft" title="' . $langs->trans('AddSheet') . '"></span></a>';
+            print '<a class="butActionNew" href="' . dol_buildpath('/digiquali/view/sheet/sheet_card.php', 1) . '?action=create" target="_blank"><span class="fa fa-plus-circle valignmiddle" title="' . $langs->trans('AddSheet') . '"></span></a>';
         }
         print '</td></tr>';
     }
@@ -474,15 +474,20 @@ if ($action == 'create') {
         $object->fields['projectid']['type']           = 'integer:Project:projet/class/project.class.php';
         $object->fields['projectid']['label']          = img_picto('', 'fontawesome_fa-project-diagram_fas_#6c6aa8_2em', 'class="pictofixedwidth"');
         $object->fields['projectid']['picto']          = '';
+    } else {
+        // The project of the control holds its action plan: not to be mistaken for a project controlled, chosen below
+        $object->fields['projectid']['label'] = 'ControlActionPlanProject';
     }
 
     // Common attributes
     require_once DOL_DOCUMENT_ROOT . '/core/tpl/commonfields_add.tpl.php';
 
-    // Nature of the control : the default of the sheet, the form is rendered again when the sheet changes
-    print '<tr class="field_mandatory"><td>' . ($source != 'pwa' ? $langs->trans('ControlNature') . ' ' . img_picto($langs->trans('ControlNatureHelp'), 'help') : img_picto($langs->trans('ControlNature'), 'fontawesome_fa-balance-scale_fas_#000000_2em', 'class="pictofixedwidth"')) . '</td><td>';
-    print ($source != 'pwa' ? img_picto('', 'fontawesome_fa-balance-scale_fas', 'class="pictofixedwidth"') : '') . $form::selectarray('mandatory', [0 => $langs->trans('InformativeControl'), 1 => $langs->trans('MandatoryControl')], GETPOSTISSET('mandatory') ? GETPOSTINT('mandatory') : ($fkSheet > 0 ? (int) $sheet->default_control_mandatory : 0));
-    print '</td></tr>';
+    // #2931: the nature of the control is the one of its sheet, shown and not chosen; the form is rendered again when the sheet changes
+    if ($fkSheet > 0) {
+        print '<tr class="field_mandatory"><td>' . ($source != 'pwa' ? $langs->trans('ControlNature') . ' ' . img_picto($langs->trans('ControlNatureHelp'), 'help') : img_picto($langs->trans('ControlNature'), 'fontawesome_fa-balance-scale_fas_#000000_2em', 'class="pictofixedwidth"')) . '</td><td>';
+        print ($source != 'pwa' ? img_picto('', 'fontawesome_fa-balance-scale_fas', 'class="pictofixedwidth"') : '') . $langs->trans(!empty($sheet->default_control_mandatory) ? 'MandatoryControl' : 'InformativeControl');
+        print '</td></tr>';
+    }
 
     // Hidden project input when project field is not visible but sheet has a default project
     if ($fkSheet > 0 && empty($sheetShowProject) && !empty($sheetDefaultProjectId)) {
@@ -501,7 +506,7 @@ if ($action == 'create') {
                 $categoryArborescence = $form->select_all_categories('control', '', 'parent', 64, 0, 1);
                 print ($source != 'pwa' ? img_picto('', 'category', 'class="pictofixedwidth"') : '') . $form::multiselectarray('categories', $categoryArborescence, $selectedCategories, '', 0, 'minwidth100imp maxwidth500 widthcentpercentminusxx');
                 if ($source != 'pwa') {
-                    print '<a class="butActionNew" href="' . DOL_URL_ROOT . '/categories/index.php?type=control&backtopage=' . urlencode($_SERVER['PHP_SELF'] . '?action=create') . '" target="_blank"><span class="fa fa-plus-circle valignmiddle paddingleft" title="' . $langs->trans('AddCategories') . '"></span></a>';
+                    print '<a class="butActionNew" href="' . DOL_URL_ROOT . '/categories/index.php?type=control&backtopage=' . urlencode($_SERVER['PHP_SELF'] . '?action=create') . '" target="_blank"><span class="fa fa-plus-circle valignmiddle" title="' . $langs->trans('AddCategories') . '"></span></a>';
                 }
                 print '</td></tr>';
             } else {
@@ -536,11 +541,12 @@ if ($action == 'create') {
                 }
                 $objectArray = digiquali_get_controllable_object_options($objectType, $objectMetadata, $objectFilter);
 
-                print '<tr><td class="titlefieldcreate">' . ($source != 'pwa' ? $langs->transnoentities($objectMetadata['langs']) : img_picto('', $objectMetadata['picto'], 'class="pictofixedwidth fa-3x"')) . '</td><td>';
+                // Objects controlled, set apart from the project of the action plan above
+                print '<tr><td class="titlefieldcreate">' . ($source != 'pwa' ? $langs->transnoentities($objectMetadata['langs']) . ' <span class="opacitymedium">(' . dol_strtolower($langs->transnoentities('ControlledObject')) . ')</span>' : img_picto('', $objectMetadata['picto'], 'class="pictofixedwidth fa-3x"')) . '</td><td>';
                 print($source != 'pwa' ? img_picto('', $objectMetadata['picto'], 'class="pictofixedwidth"') : '');
                 print $form->selectArray($objectPostName, $objectArray, $objectPost, $langs->trans('Select') . ' ' . strtolower($langs->trans($objectMetadata['langs'])), 0, 0, '', 0, 0, dol_strlen(GETPOST('fromtype')) > 0 && GETPOST('fromtype') != $objectMetadata['link_name'], '', 'maxwidth500 widthcentpercentminusxx');
                 if ($source != 'pwa') {
-                    print '<a class="butActionNew" href="' . dol_buildpath($objectMetadata['create_url'], 1) . '?action=create&backtopage=' . urlencode($_SERVER['PHP_SELF'] . '?action=create') . '" target="_blank"><span class="fa fa-plus-circle valignmiddle paddingleft" title="' . $langs->trans('Create') . ' ' . strtolower($langs->trans($objectMetadata['langs'])) . '"></span></a>';
+                    print '<a class="butActionNew" href="' . dol_buildpath($objectMetadata['create_url'], 1) . '?action=create&backtopage=' . urlencode($_SERVER['PHP_SELF'] . '?action=create') . '" target="_blank"><span class="fa fa-plus-circle valignmiddle" title="' . $langs->trans('Create') . ' ' . strtolower($langs->trans($objectMetadata['langs'])) . '"></span></a>';
                 }
                 print '</td></tr>';
             }
@@ -751,12 +757,13 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
     }
     print '</td></tr>';
 
-    // Nature : a mandatory control decides the status of the controlled object, changeable until the lock as the dates
-    $natureSelect = 'select;0:' . $langs->trans('InformativeControl') . ',1:' . $langs->trans('MandatoryControl');
+    // Nature : a mandatory control decides the status of the controlled object. #2931: it comes from the sheet and is
+    // only changed there (the sheet card offers to apply it to the controls already made), never on the control. Printed
+    // as is : editfieldval() shows its select on action=editmandatory even without the right to edit
     print '<tr class="field_mandatory"><td class="titlefield fieldname_mandatory">';
-    print $form->editfieldkey('ControlNature', 'mandatory', (string) (int) $object->mandatory, $object, $permissiontoadd && $object->status < Control::STATUS_LOCKED, $natureSelect, '', 0, 0, 'id', $langs->trans('ControlNatureHelp'));
+    print $form->textwithpicto($langs->trans('ControlNature'), $langs->trans('ControlNatureHelp'));
     print '</td><td class="valuefield fieldname_mandatory">';
-    print $form->editfieldval('ControlNature', 'mandatory', (int) $object->mandatory, $object, $permissiontoadd && $object->status < Control::STATUS_LOCKED, $natureSelect, '', null, null, 'id=' . $object->id);
+    print $langs->trans(!empty($object->mandatory) ? 'MandatoryControl' : 'InformativeControl');
     print '</td></tr>';
 
     print '<tr class="field_verdict"><td class="titlefield fieldname_verdict">';
@@ -820,8 +827,9 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
 
     print '<tr class="linked-medias photo question-table"><td class=""><label for="photos">' . $langs->trans("Photo") . '</label></td><td class="linked-medias-list">';
     print '<input type="hidden" class="favorite-photo" id="photo" name="photo" value="' . dol_escape_htmltag($object->photo) . '"/>';
-    // The picking buttons offer the device and the media library, as the answers of the control do
-    print saturne_render_media_block('digiquali', 'control/' . $object->id . '/photos', '', '', [
+    // The picking buttons offer the device and the media library, as the answers of the control do. The folder is the one
+    // of the photo of the control, named after its ref as its document and its public page read it, not after its id
+    print saturne_render_media_block('digiquali', 'control/' . dol_sanitizeFileName($object->ref) . '/photos', '', '', [
         'show_photo'   => true,
         'show_audio'   => false,
         'show_upload'  => $object->status < Control::STATUS_LOCKED,
@@ -931,7 +939,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
 
         if (empty($resHook)) {
             // Validate
-            $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i>' . ' ' . $langs->trans('Validate');
+            $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i><span class="hideonsmartphone"> ' . $langs->trans('Validate') . '</span>';
             if ($object->status == $object::STATUS_DRAFT && empty($cantValidateControl) && !$equipmentOutdated) {
                 print '<span class="validateButton butAction" id="actionButtonValidate">' . $displayButton . '</span>';
             } else if ($cantValidateControl > 0) {
@@ -943,7 +951,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // ReOpen
-            $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i>' . ' ' . $langs->trans('ReOpenDoli');
+            $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i><span class="hideonsmartphone"> ' . $langs->trans('ReOpenDoli') . '</span>';
             if ($object->status == Control::STATUS_VALIDATED) {
                 print '<span class="butAction" id="actionButtonInProgress">' . $displayButton . '</span>';
             } elseif ($object->status > Control::STATUS_VALIDATED) {
@@ -951,7 +959,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Set verdict control
-            $displayButton = $onPhone ? '<i class="far fa-check-circle fa-2x"></i>' : '<i class="far fa-check-circle"></i>' . ' ' . $langs->trans('SetOK/KO');
+            $displayButton = $onPhone ? '<i class="far fa-check-circle fa-2x"></i>' : '<i class="far fa-check-circle"></i><span class="hideonsmartphone"> ' . $langs->trans('SetOK/KO') . '</span>';
             if ($object->status == $object::STATUS_VALIDATED && $object->verdict == null && !$equipmentOutdated) {
                 if ($permissiontosetverdict) {
                     print '<span class="butAction" id="actionButtonVerdict">' . $displayButton . '</span>';
@@ -965,7 +973,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Sign
-            $displayButton = $onPhone ? '<i class="fas fa-signature fa-2x"></i>' : '<i class="fas fa-signature"></i>' . ' ' . $langs->trans('Sign');
+            $displayButton = $onPhone ? '<i class="fas fa-signature fa-2x"></i>' : '<i class="fas fa-signature"></i><span class="hideonsmartphone"> ' . $langs->trans('Sign') . '</span>';
             if ($object->status == $object::STATUS_VALIDATED && !$signatory->checkSignatoriesSignatures($object->id, $object->element) && $object->verdict > 0) {
                 print '<a class="butAction" id="actionButtonSign" href="' . dol_buildpath('/saturne/view/saturne_attendants.php', 3) . '?id=' . $object->id . '&module_name=DigiQuali&object_type=' . $object->element . '&document_type=ControlDocument&attendant_table_mode=simple">' . $displayButton . '</a>';
             } else {
@@ -973,7 +981,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Lock
-            $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i>' . ' ' . $langs->trans('Lock');
+            $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i><span class="hideonsmartphone"> ' . $langs->trans('Lock') . '</span>';
             if (empty($lockBlockers)) {
                 print '<span class="butAction" id="actionButtonLock">' . $displayButton . '</span>';
             } elseif ($object->status < $object::STATUS_LOCKED) {
@@ -985,7 +993,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Send email
-            $displayButton = $onPhone ? '<i class="fas fa-envelope fa-2x"></i>' : '<i class="fas fa-envelope"></i>' . ' ' . $langs->trans('SendMail') . ' ';
+            $displayButton = $onPhone ? '<i class="fas fa-envelope fa-2x"></i>' : '<i class="fas fa-envelope"></i><span class="hideonsmartphone"> ' . $langs->trans('SendMail') . '</span>';
             if ($object->status == $object::STATUS_LOCKED) {
                 $fileparams = dol_most_recent_file($upload_dir . '/' . $object->element . 'document' . '/' . $object->ref);
                 if (!empty($fileparams) && file_exists($fileparams['fullname']) && !strstr($fileparams['name'], 'specimen')) {
@@ -999,7 +1007,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Archive
-            $displayButton = $onPhone ?  '<i class="fas fa-archive fa-2x"></i>' : '<i class="fas fa-archive"></i>' . ' ' . $langs->trans('Archive');
+            $displayButton = $onPhone ?  '<i class="fas fa-archive fa-2x"></i>' : '<i class="fas fa-archive"></i><span class="hideonsmartphone"> ' . $langs->trans('Archive') . '</span>';
             if ($object->status == Control::STATUS_LOCKED && !empty(dol_dir_list($upload_dir . '/' . $object->element . 'document/' . dol_sanitizeFileName($object->ref)))) {
                 print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=confirm_archive&token=' . newToken() . '">' . $displayButton . '</a>';
             } else {
@@ -1007,17 +1015,23 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             }
 
             // Unarchive
-            $displayButton = $onPhone ? '<i class="fas fa-box-open fa-2x"></i>' : '<i class="fas fa-box-open"></i>' . ' ' . $langs->trans('Unarchive');
+            $displayButton = $onPhone ? '<i class="fas fa-box-open fa-2x"></i>' : '<i class="fas fa-box-open"></i><span class="hideonsmartphone"> ' . $langs->trans('Unarchive') . '</span>';
             if ($object->status == Control::STATUS_ARCHIVED) {
                 print '<a class="butAction" href="' . $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=confirm_unarchive&token=' . newToken() . '">' . $displayButton . '</a>';
             }
 
-            // Clone
-            $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i>' . ' ' . $langs->trans('ToClone');
-            print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+            // Clone: #2927 an archived sheet creates no more controls, the button says why and what to do instead
+            $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i><span class="hideonsmartphone"> ' . $langs->trans('ToClone') . '</span>';
+            if (!$permissiontoadd) {
+                print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('NotEnoughPermissions')) . '">' . $displayButton . '</span>';
+            } elseif ((int) $sheet->status === Sheet::STATUS_ARCHIVED) {
+                print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('CloneControlArchivedSheet', $sheet->ref)) . '">' . $displayButton . '</span>';
+            } else {
+                print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+            }
 
             // Delete (need delete permission, or if draft, just need create/modify permission)
-            $displayButton = $onPhone ? '<i class="fas fa-trash fa-2x"></i>' : '<i class="fas fa-trash"></i>' . ' ' . $langs->trans('Delete');
+            $displayButton = $onPhone ? '<i class="fas fa-trash fa-2x"></i>' : '<i class="fas fa-trash"></i><span class="hideonsmartphone"> ' . $langs->trans('Delete') . '</span>';
             print dolGetButtonAction($displayButton, '', 'delete', $_SERVER['PHP_SELF'] . '?id=' . $object->id . '&action=delete&token=' . newToken(), '', $permissiontodelete || ($object->status == Control::STATUS_DRAFT && $permissiontoadd));
         }
         print '</div>';

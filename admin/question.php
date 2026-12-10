@@ -111,7 +111,7 @@ print load_fiche_titre($title, $linkback, 'title_setup');
 
 // Configuration header
 $head = digiquali_admin_prepare_head();
-print dol_get_fiche_head($head, 'question', $title, -1, "digiquali_color@digiquali");
+print saturne_get_tabs_head($head, 'question', $title, "digiquali_color@digiquali");
 
 // Warns a user allowed to read the settings but not to change them
 require_once dol_buildpath('/saturne/core/tpl/admin/admin_write_access_notice.tpl.php');

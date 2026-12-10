@@ -49,7 +49,7 @@ class InterfaceDigiQualiTriggers extends DolibarrTriggers
         $this->name        = preg_replace('/^Interface/i', '', get_class($this));
         $this->family      = 'demo';
         $this->description = 'DigiQuali triggers.';
-        $this->version     = '23.5.0';
+        $this->version     = '23.6.0';
         $this->picto       = 'digiquali_color@digiquali';
     }
 
@@ -104,13 +104,19 @@ class InterfaceDigiQualiTriggers extends DolibarrTriggers
             $actionComm->note_private = $object->getTriggerDescription();
         }
 
+        // Processes and sub-processes are both DigiQualiElement objects: the event names the element type, not the class
+        if ($object->element === 'digiqualielement' && !empty($object->element_type)) {
+            $actionComm->label = $langs->transnoentities('Object' . $triggerType . 'Trigger', $langs->transnoentities(dol_ucfirst($object->element_type)), $object->ref);
+        }
+
         $objects = [
             'QUESTION',
             'SHEET',
             'CONTROL',
             'SURVEY',
             'QUESTIONGROUP',
-            'ACTIVITY'
+            'ACTIVITY',
+            'DIGIQUALIELEMENT'
         ];
 
         $triggerTypes = [
@@ -129,13 +135,20 @@ class InterfaceDigiQualiTriggers extends DolibarrTriggers
             'SURVEY_SAVEANSWER',
             'SHEET_ADDQUESTION',
             'SHEET_ADDQUESTIONGROUP',
-            'QUESTIONGROUP_ADDQUESTION'
+            'QUESTIONGROUP_ADDQUESTION',
+            'QUESTIONGROUP_ADDQUESTIONGROUP'
         ];
 
         $actions = array_merge(
             array_merge(...array_map(fn($s) => array_map(fn($p) => "{$p}_{$s}", $objects), $triggerTypes)),
             $extraActions
         );
+
+        // #2932: an addition names what was added, the event is attached to the sheet or group that received it
+        $addActions = ['SHEET_ADDQUESTION', 'SHEET_ADDQUESTIONGROUP', 'QUESTIONGROUP_ADDQUESTION', 'QUESTIONGROUP_ADDQUESTIONGROUP'];
+        if (!empty($object->context['added_refs']) && in_array($action, $addActions, true)) {
+            $actionComm->label = $langs->transnoentities('Object' . $triggerType . 'RefTrigger', implode(', ', (array) $object->context['added_refs']));
+        }
 
         if (in_array($action, $actions, true)) {
             $actionComm->create($user);
@@ -162,6 +175,15 @@ class InterfaceDigiQualiTriggers extends DolibarrTriggers
             case 'QUESTIONGROUP_REMOVEQUESTION' :
                 // Name the removed question or group, the event is attached to its parent
                 $actionComm->label = $langs->transnoentities('Object' . $triggerType . 'Trigger', $object->context['removed_ref'] ?? '');
+                $actionComm->create($user);
+                break;
+
+            case 'SHEET_SORTQUESTIONS' :
+            case 'QUESTIONGROUP_SORTQUESTIONS' :
+                // #2932: a drag and drop changes the order of the questions in the controls and their documents
+                if (!empty($object->context['sorted_group_ref'])) {
+                    $actionComm->label = $langs->transnoentities('ObjectSortquestionsInGroupTrigger', $object->context['sorted_group_ref']);
+                }
                 $actionComm->create($user);
                 break;
 

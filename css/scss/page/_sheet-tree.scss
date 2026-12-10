@@ -206,7 +206,9 @@
   border-left: 4px solid #1E437B;
 }
 
-.question-and-group-tree .side-nav .group-item .toggle-group-in-tree {
+// Questions keep the slot of the group chevron: the items of one level stay aligned, like the GP/UT tree of Digirisk
+.question-and-group-tree .side-nav .group-item .toggle-group-in-tree,
+.question-and-group-tree .side-nav .question-item .tree-toggle-spacer {
   font-size: 14px;
   color: #666;
   margin-right: 10px;
@@ -312,11 +314,13 @@
   background: rgba(0, 0, 0, 0.03);
 }
 
+// The dashed line runs under the chevron of the group, and the questions move by one chevron slot
 .question-and-group-tree .side-nav .sub-questions {
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 3px;
   list-style: none;
-  margin-left: 20px;
+  margin-left: 24px;
+  border-left: 1px dashed rgba(0, 0, 0, 0.25);
 }
 
 .question-and-group-tree .side-nav .sub-questions.collapsed {

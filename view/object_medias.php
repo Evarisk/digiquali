@@ -60,7 +60,7 @@ $hookmanager->initHooks([$object->element . 'media', 'globalcard']); // Note tha
 require_once DOL_DOCUMENT_ROOT . '/core/actions_fetchobject.inc.php'; // Must be included, not include_once
 
 // Security check - Protection if external user
-$permissionToRead = $user->rights->digiquali->$objectType->read;
+$permissionToRead = $user->hasRight('digiquali', $objectType, 'read');
 saturne_check_access($permissionToRead);
 
 /*
