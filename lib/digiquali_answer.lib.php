@@ -661,7 +661,9 @@ function show_answer_from_question(Question $question, CommonObject $object, str
             }
 
             $out .= '<div class="table-cell select-answer answer-cell" data-questionId="' . $question->id . '">';
-            $out .= '<input type="hidden" class="question-answer" name="answer' . $question->id . '" value="0">';
+            // The saved answer, not 0: a page reloaded or reopened shows the saved choices, and a full submit posts this field,
+            // which would otherwise replace them with nothing
+            $out .= '<input type="hidden" class="question-answer" name="answer' . $question->id . '" value="' . dol_escape_htmltag($questionAnswer !== '' ? $questionAnswer : '0') . '">';
             if (is_array($answers) && !empty($answers)) {
                 foreach($answers as $answer) {
 
