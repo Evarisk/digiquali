@@ -39,6 +39,7 @@ require_once __DIR__ . '/../../class/sheet.class.php';
 require_once __DIR__ . '/../../class/question.class.php';
 require_once __DIR__ . '/../../class/questiongroup.class.php';
 require_once __DIR__ . '/../../lib/digiquali_sheet.lib.php';
+require_once __DIR__ . '/../../lib/digiquali_linked_object.lib.php';
 
 // Global variables definitions
 global $conf, $db, $hookmanager, $langs, $user;
@@ -88,9 +89,9 @@ if (empty($action) && empty($id) && empty($ref)) $action = 'view';
 // Load object
 include DOL_DOCUMENT_ROOT.'/core/actions_fetchobject.inc.php'; // Must be include, not include_once.
 
-$permissiontoread   = $user->rights->digiquali->sheet->read;
-$permissiontoadd    = $user->rights->digiquali->sheet->write; // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
-$permissiontodelete = $user->rights->digiquali->sheet->delete || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
+$permissiontoread   = $user->hasRight('digiquali', 'sheet', 'read');
+$permissiontoadd    = $user->hasRight('digiquali', 'sheet', 'write'); // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
+$permissiontodelete = $user->hasRight('digiquali', 'sheet', 'delete') || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
 
 // Security check - Protection if external user
 saturne_check_access($permissiontoread, $object);
@@ -148,6 +149,8 @@ if (empty($reshook)) {
 				$object->updateQuestionsAndGroupsPosition([], [], true);
 			}
 
+            // #2932: the event names the added group
+            $object->context['added_refs'] = [$questionGroup->ref];
             $object->call_trigger('SHEET_ADDQUESTIONGROUP', $user);
             setEventMessages($langs->trans('AddQuestionGroupLink', 1) . ' ' . $questionGroup->ref, []);
             header("Location: " . $_SERVER['PHP_SELF'] . '?id=' . GETPOST('id'));
@@ -187,6 +190,8 @@ if (empty($reshook)) {
 			}
 
 			if (!empty($addedRefs)) {
+				// #2932: the event names the added questions
+				$object->context['added_refs'] = $addedRefs;
 				$object->call_trigger('SHEET_ADDQUESTION', $user);
 				setEventMessages($langs->trans('AddQuestionLink', count($addedRefs)) . ' ' . implode(', ', $addedRefs), []);
 			}
@@ -312,26 +317,8 @@ if (empty($reshook)) {
 	if ($action == 'moveLine' && $permissiontoadd) {
 		$newPositionsArray = json_decode(file_get_contents('php://input'), true);
 
+		// Only the positions change : sheet.js cancels a move out of the parent, so the links of the moved line stay as they are
 		$groupId = GETPOST('groupId', 'int');
-		$movedItemId = GETPOST('movedItemId', 'alphanohtml');
-		$movedItemType = GETPOST('movedItemType', 'alphanohtml');
-
-		if ($movedItemId > 0) {
-			if ($movedItemType == 'question') {
-				$question = new Question($object->db);
-				if ($question->fetch($movedItemId)) {
-					$question->element = 'digiquali_question';
-					$question->updateObjectLinked($groupId, ($groupId > 0 ? 'digiquali_questiongroup' : 'digiquali_sheet'));
-				}
-			}
-			if ($movedItemType == 'questiongroup') {
-				$questionGroup = new QuestionGroup($object->db);
-				if ($questionGroup->fetch($movedItemId)) {
-					$question->element = 'digiquali_questiongroup';
-					$question->updateObjectLinked($groupId, ($groupId > 0 ? 'digiquali_questiongroup' : 'digiquali_sheet'));
-				}
-			}
-		}
 
 		if ($groupId >= 0) {
 			$questionPositions = [];
@@ -349,7 +336,11 @@ if (empty($reshook)) {
 				$group->fetch($groupId);
 				$group->updateQuestionsPositions($questionPositions);
 				$group->updateQuestionGroupsPositions($questionGroupPositions);
+				$object->context['sorted_group_ref'] = $group->ref;
 			}
+
+			// #2932: the new order is what the controls and their documents show, the sheet keeps a trace of it
+			$object->call_trigger('SHEET_SORTQUESTIONS', $user);
 		}
 	}
 
@@ -385,8 +376,8 @@ if (empty($reshook)) {
 		$action = '';
 	}
 
-	// Action clone object
-	if ($action == 'confirm_clone' && $confirm == 'yes') {
+	// Action clone object: #2929 a clone is a creation, it needs the write right
+	if ($action == 'confirm_clone' && $confirm == 'yes' && $permissiontoadd) {
 		if ($object->id > 0) {
 			$result = $object->createFromClone($user, $object->id);
 			if ($result > 0) {
@@ -558,7 +549,11 @@ if (empty($reshook)) {
 $title    = $langs->trans('Sheet');
 $help_url = 'FR:Module_DigiQuali';
 
-$objectsMetadata = saturne_get_objects_metadata();
+// Legacy aliases ('contrat' for 'contract') left out : the object would be offered twice (Evarisk/Saturne#1201)
+$allObjectsMetadata = saturne_get_objects_metadata();
+$objectsMetadata    = array_filter($allObjectsMetadata, function ($objectMetadata) {
+	return empty($objectMetadata['alias_of']);
+});
 
 saturne_header(1,'', $title, $help_url);
 
@@ -819,7 +814,8 @@ if (($id || $ref) && $action == 'edit') {
     // Linked elements
     print '<tr class="liste_titre"><td colspan="2"><b>' . $langs->trans('ControlledObjectsTitle') . '</b></td></tr>';
 
-	$elementLinked = json_decode($object->element_linked ?? '{}') ?? new stdClass();
+	// A sheet still saved under a legacy alias is read as the entry it duplicates
+	$elementLinked = (object) digiquali_merge_linked_object_aliases((array) (json_decode($object->element_linked ?? '{}', true) ?? []), $allObjectsMetadata);
 
 	if (getDolGlobalInt('DIGIQUALI_SHEET_LINKED_OBJECT_SELECT2')) {
 		// Compact dropdown (select2) rendering, opt-in via admin config
@@ -1010,17 +1006,10 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 	// Default control tags
 	if (!empty($conf->categorie->enabled)) {
 		print '<tr><td>' . img_picto('', 'category', 'class="paddingrightonly"') . $langs->trans('DefaultControlTags') . '</td><td>';
-		$defaultControlTagIds = json_decode($object->default_control_tags ?? '[]', true) ?: [];
-		if (!empty($defaultControlTagIds)) {
-			$tmpCategory = new Categorie($db);
-			foreach ($defaultControlTagIds as $catId) {
-				if ($tmpCategory->fetch($catId) > 0) {
-					print '<span class="noborderoncategories" ' . $tmpCategory->getHtmlColor() . '>' . $tmpCategory->getNomUrl(1) . '</span> ';
-				}
-			}
-		} else {
-			print '<span class="opacitymedium">' . $langs->trans('None') . '</span>';
-		}
+		// Shown as the tags of the sheet above: Categorie has no getHtmlColor(), its call ended the page in a fatal error
+		$defaultControlTagIds  = json_decode($object->default_control_tags ?? '[]', true) ?: [];
+		$defaultControlTagList = is_array($defaultControlTagIds) ? digiquali_show_category_list($defaultControlTagIds) : '';
+		print $defaultControlTagList !== '' ? $defaultControlTagList : '<span class="opacitymedium">' . $langs->trans('None') . '</span>';
 		print '</td></tr>';
 
 		// Show tags on control
@@ -1063,7 +1052,8 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 	// Linked elements
 	print '<tr class="liste_titre"><td colspan="2"><b>' . $langs->trans('ControlledObjectsTitle') . '</b></td></tr>';
 
-	$elementLinked = json_decode($object->element_linked ?? '{}') ?? new stdClass();
+	// A sheet still saved under a legacy alias is read as the entry it duplicates
+	$elementLinked = (object) digiquali_merge_linked_object_aliases((array) (json_decode($object->element_linked ?? '{}', true) ?? []), $allObjectsMetadata);
 
 	//FK Element
 	foreach ($objectsMetadata as $key => $element) {

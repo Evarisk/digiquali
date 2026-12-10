@@ -163,7 +163,8 @@
       color: $dq-faint;
     }
 
-    .group-item .toggle-group-in-tree {
+    .group-item .toggle-group-in-tree,
+    .question-item .tree-toggle-spacer {
       margin-right: 6px;
       color: $dq-faint;
       font-size: 12px;
@@ -190,10 +191,11 @@
       color: $dq-text-soft;
     }
 
+    /* The dashed line runs under the chevron of the group, and the questions move by one chevron slot (15px + 6px) */
     .sub-questions {
-      margin-left: 14px;
-      padding-left: 6px;
-      border-left: 1px dashed $dq-border;
+      margin-left: 17px;
+      padding-left: 3px;
+      border-left: 1px dashed $dq-border-strong;
     }
   }
 }

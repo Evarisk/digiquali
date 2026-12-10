@@ -160,7 +160,9 @@ if ($action == 'create') {
         accessforbidden($langs->trans('NotEnoughPermissions'), 0);
     }
 
-    print load_fiche_titre($langs->trans('NewObject', dol_strtolower($langs->transnoentities(dol_ucfirst($object->element)))), '', $object->picto);
+    // The element type is posted as 0 (process) or 1 (sub-process): name the one being created
+    $elementTypeName = $elementType == 1 ? $object::ELEMENT_TYPE_1 : $object::ELEMENT_TYPE_0;
+    print load_fiche_titre($langs->trans('New' . dol_ucfirst($elementTypeName)), '', $object->picto);
 
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
@@ -197,7 +199,7 @@ if ($action == 'create') {
 
 // Part to edit record
 if (($id || $ref) && $action == 'edit') {
-    print load_fiche_titre($langs->trans('ModifyObject', dol_strtolower($langs->transnoentities(dol_ucfirst($object->element)))), '', $object->picto);
+    print load_fiche_titre($langs->trans('Modify' . dol_ucfirst($object->element_type)), '', $object->picto);
 
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';

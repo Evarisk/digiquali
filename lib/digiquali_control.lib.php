@@ -64,9 +64,29 @@ function control_prepare_head(Control $object): array
 
 	$moreparam['documentType']       = 'ControlDocument';
     $moreparam['attendantTableMode'] = 'simple';
-    $moreparam['handlePhoto']        = true;
+    // Same rule as the card banner: the Saturne tabs show the photo only when the control has one
+    $moreparam['handlePhoto']        = !empty($object->photo);
 
-    return saturne_object_prepare_head($object, $head, $moreparam, true);
+    $head = saturne_object_prepare_head($object, $head, $moreparam, true);
+
+    // One tab per group (#2913): the action plan and the events stay on their own, the two tabs of DoliLetter make one
+    return saturne_head_set_groups($head, [
+        'sheet' => [
+            'label' => $langs->trans('TabGroupSheet'),
+            'picto' => 'fas fa-info-circle',
+            'tabs'  => ['card', 'equipment', 'attendants', 'medias'],
+        ],
+        'documents' => [
+            'label' => $langs->trans('TabGroupDocuments'),
+            'picto' => 'fas fa-file-alt',
+            'tabs'  => ['document', 'note'],
+        ],
+        'spread' => [
+            'label' => $langs->trans('TabGroupSpread'),
+            'picto' => 'fas fa-bullhorn',
+            'tabs'  => ['spread', 'spreaddocuments'],
+        ],
+    ]);
 }
 
 /**
@@ -244,7 +264,8 @@ function get_linked_object_infos(CommonObject $linkedObject, array $linkableElem
  *
  * Returns data only, the public templates render it: the status of the linked object, drawn from its locked
  * controls by digiquali_get_object_control_status(), and the list of its locked controls, only the mandatory ones
- * once it has some.
+ * once it has some. With DIGIQUALI_SHOW_PENDING_CONTROLS_ON_PUBLIC_HISTORY, the list also shows the validated
+ * controls waiting to be locked, without a verdict: they change neither the status nor the next control date.
  *
  * @param  CommonObject $linkedObject Linked object (product, productlot, project, etc.)
  * @return array        $out          ['status' => [...], 'control' => [id => [...]]]
@@ -265,13 +286,22 @@ function get_control_infos(CommonObject $linkedObject): array
             'next_control_date'  => 0,
             'next_control_days'  => null,
             'next_control_color' => '',
-            'create_url'         => ''
+            'create_url'         => '',
+            // Controls under way (draft or validated, not locked yet): the page then says none was locked, instead of
+            // none was carried out
+            'unlocked_controls'  => 0
         ],
         'control' => []
     ];
 
+    $linkedControls = $linkedObject->linkedObjects['digiquali_control'] ?? [];
+
+    $out['status']['unlocked_controls'] = count(array_filter($linkedControls, function ($control) {
+        return in_array((int) $control->status, [Control::STATUS_DRAFT, Control::STATUS_VALIDATED], true);
+    }));
+
     // Only a locked control carries a verdict
-    $controls = array_filter($linkedObject->linkedObjects['digiquali_control'] ?? [], function ($control) {
+    $controls = array_filter($linkedControls, function ($control) {
         return $control->status == Control::STATUS_LOCKED && !empty($control->control_date);
     });
 
@@ -335,6 +365,24 @@ function get_control_infos(CommonObject $linkedObject): array
             'image'             => strpos($image, 'nophoto') === false ? $image : ''
         ];
     };
+
+    // On option, the validated controls waiting to be locked come first, the most recent ones: no verdict yet, so no
+    // status and no next control date. Like the locked ones, only the mandatory ones once the object has some
+    if (getDolGlobalInt('DIGIQUALI_SHOW_PENDING_CONTROLS_ON_PUBLIC_HISTORY')) {
+        $pendingControls = array_filter($linkedControls, function ($control) use ($controlStatus) {
+            return $control->status == Control::STATUS_VALIDATED && (!$controlStatus['mandatory'] || !empty($control->mandatory));
+        });
+        // A control created before the control date was set at creation has only its creation date
+        $pendingDate = function ($control): int {
+            return (int) ($control->control_date ?: $control->date_creation);
+        };
+        usort($pendingControls, function ($a, $b) use ($pendingDate) {
+            return $pendingDate($b) - $pendingDate($a);
+        });
+        foreach ($pendingControls as $control) {
+            $out['control'][$control->id] = array_merge($getControlCard($control), ['control_date' => $pendingDate($control), 'verdict' => '', 'status' => 'pending', 'next_control_date' => 0]);
+        }
+    }
 
     foreach ($controls as $control) {
         $out['control'][$control->id] = $getControlCard($control);
@@ -1279,4 +1327,52 @@ function digiquali_delete_public_control_short_urls(CommonObject $object): int
     }
 
     return (int) $db->affected_rows($resql);
+}
+
+/**
+ * Folder of the photos of a control, relative to the DigiQuali folder: the one its photo, its card on the public
+ * control page and its answer screen use
+ *
+ * @param  Control $control Control
+ * @return string           Folder
+ */
+function digiquali_control_photo_sub_dir(Control $control): string
+{
+    return 'control/' . dol_sanitizeFileName($control->ref) . '/photos';
+}
+
+/**
+ * Keep the photo of a control on a photo of its folder: none set yet, or the one set removed since, the latest one
+ * takes its place. The public control page shows the photo of the control only
+ *
+ * @param  Control $control Control
+ * @param  User    $user    User that changes the photos
+ * @return void
+ * @throws Exception
+ */
+function digiquali_control_refresh_photo(Control $control, User $user): void
+{
+    global $conf;
+
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
+    require_once DOL_DOCUMENT_ROOT . '/core/lib/images.lib.php';
+    dol_include_once('/saturne/lib/medias.lib.php');
+
+    $photoDir = $conf->digiquali->multidir_output[$conf->entity] . '/' . digiquali_control_photo_sub_dir($control);
+    if (!saturne_favorite_media_needs_update($control, 'photo', $photoDir)) {
+        return;
+    }
+
+    $latestPhoto = '';
+    foreach (dol_dir_list($photoDir, 'files', 0, '', '(\.meta|_preview.*\.png)$', 'date', SORT_DESC) as $photo) {
+        if (image_format_supported($photo['name']) >= 0) {
+            $latestPhoto = $photo['name'];
+            break;
+        }
+    }
+
+    if ($latestPhoto != $control->photo) {
+        $control->setValueFrom('photo', $latestPhoto, '', null, 'text', '', $user);
+        $control->photo = $latestPhoto;
+    }
 }

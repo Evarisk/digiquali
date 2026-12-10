@@ -194,6 +194,23 @@ class pdf_controldocument extends SaturneDocumentModel
         $pdf->Rect($x, $y, $w, $h, 'F');
     }
 
+    /**
+     * Whether TCPDF can draw this file: it exists and its size can be read. A vanished photo gives the path of a
+     * thumb that was never made (".../thumbs/-1"), and an unreadable one only feeds TCPDF warnings
+     *
+     * @param  string $path Image path
+     * @return bool         True if the image can be drawn
+     */
+    private function isDrawableImage(string $path): bool
+    {
+        if (!is_file($path)) {
+            return false;
+        }
+        $info = @getimagesize($path);
+
+        return is_array($info) && $info[0] > 0 && $info[1] > 0;
+    }
+
     private function drawSectionTitle($pdf, string $text): void
     {
         $pageW   = $pdf->getPageWidth();
@@ -520,15 +537,15 @@ class pdf_controldocument extends SaturneDocumentModel
         ];
 
         foreach ($photoDirs as $photoDir) {
-            if (!empty($object->photo)) {
+            if (!empty($object->photo) && is_file($photoDir . '/' . $object->photo)) {
                 $thumb     = saturne_get_thumb_name($object->photo, 'medium', $photoDir);
                 $candidate = $photoDir . '/thumbs/' . $thumb;
-                if (file_exists($candidate)) {
+                if (is_string($thumb) && $this->isDrawableImage($candidate)) {
                     $objectPhoto = $candidate;
                     break;
                 }
             }
-            // Fallback: pick the first readable image in the directory
+            // Fallback: pick the first image of the directory that can be drawn
             if (is_dir($photoDir)) {
                 $files = array_values(array_diff(scandir($photoDir), ['.', '..', 'thumbs']));
                 foreach ($files as $photoFile) {
@@ -536,10 +553,10 @@ class pdf_controldocument extends SaturneDocumentModel
                         continue;
                     }
                     $fullPath = realpath($photoDir . '/' . $photoFile);
-                    if ($fullPath && is_readable($fullPath)) {
-                        $thumb     = saturne_get_thumb_name($photoFile, 'medium', $photoDir);
-                        $candidate = $photoDir . '/thumbs/' . $thumb;
-                        $objectPhoto = file_exists($candidate) ? $candidate : $fullPath;
+                    if ($fullPath && $this->isDrawableImage($fullPath)) {
+                        $thumb       = saturne_get_thumb_name($photoFile, 'medium', $photoDir);
+                        $candidate   = $photoDir . '/thumbs/' . $thumb;
+                        $objectPhoto = is_string($thumb) && $this->isDrawableImage($candidate) ? $candidate : $fullPath;
                         break;
                     }
                 }
@@ -1521,9 +1538,12 @@ class pdf_controldocument extends SaturneDocumentModel
                 $files = array_values(array_diff(scandir($photoPath), ['.', '..', 'thumbs']));
                 foreach ($files as $photoFile) {
                     $fullPath = realpath($photoPath . '/' . $photoFile);
-                    if ($fullPath && file_exists($fullPath) && is_readable($fullPath)) {
-                        $thumb    = saturne_get_thumb_name($photoFile, 'small', $photoPath);
-                        $photos[] = $photoPath . '/thumbs/' . $thumb;
+                    // Only photos that can be drawn: otherwise the question gets an empty row of photos
+                    if ($fullPath && $this->isDrawableImage($fullPath)) {
+                        $thumb = saturne_get_thumb_name($photoFile, 'small', $photoPath);
+                        if (is_string($thumb) && $this->isDrawableImage($photoPath . '/thumbs/' . $thumb)) {
+                            $photos[] = $photoPath . '/thumbs/' . $thumb;
+                        }
                     }
                 }
             }
