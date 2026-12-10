@@ -6,6 +6,12 @@ Description : depuis la page publique de suivi d'un objet, un appui sur OK ou KO
 
 **À installer avant Saturne 23.14.0, ou en même temps.** Avec une version plus ancienne de DigiQuali, Saturne 23.14.0 afficherait l'image par défaut dans l'en-tête des onglets Agenda, Documents et Notes d'un contrôle sans photo, alors que sa fiche n'en montre aucune.
 
+## 🎬 La nouveauté en vidéo
+
+<a href="https://youtu.be/2swfeqLQvfI"><img src="https://raw.githubusercontent.com/nicolas-eoxia/DoliSMQ/refs/heads/assets/release-23.6.0/video_poster_23.6.0.jpeg" alt="DigiQuali 23.6.0 en vidéo (43 s) : contrôle rapide, verdict Apte / Inapte et sessions de collecte"></a>
+
+*Cliquez sur l'image pour voir la vidéo sur YouTube (43 s).*
+
 ## Nouvelles fonctionnalités et innovations
 
 ### Contrôle rapide depuis la page publique de suivi
