@@ -61,6 +61,95 @@ function digiquali_get_object_metadata_from_link_name(array $objectsMetadata, st
 }
 
 /**
+ * Move the object types a sheet links to from a legacy alias to the entry it duplicates
+ *
+ * saturne_get_objects_metadata() also lists some objects under a legacy key ('contrat' for 'contract'), flagged
+ * 'alias_of'. A sheet saved while both were offered may link to the alias : read as the entry it duplicates, so that
+ * the object is shown once (Evarisk/Saturne#1201).
+ *
+ * @param  array<string, int>                  $elementLinked   Decoded element_linked of a sheet, objectType => 1
+ * @param  array<string, array<string, mixed>> $objectsMetadata Result of saturne_get_objects_metadata(), aliases included
+ * @return array<string, int>                                   Same map, alias keys moved to the entry they duplicate
+ */
+function digiquali_merge_linked_object_aliases(array $elementLinked, array $objectsMetadata): array
+{
+    foreach ($objectsMetadata as $objectType => $objectMetadata) {
+        $aliasOf = $objectMetadata['alias_of'] ?? '';
+        if (empty($aliasOf) || !array_key_exists($objectType, $elementLinked)) {
+            continue;
+        }
+        if (!empty($elementLinked[$objectType])) {
+            $elementLinked[$aliasOf] = $elementLinked[$objectType];
+        }
+        unset($elementLinked[$objectType]);
+    }
+
+    return $elementLinked;
+}
+
+/**
+ * Move the links saved under a legacy alias of an object to the entry it duplicates, in the current entity
+ *
+ * While saturne_get_objects_metadata() listed the contract twice ('contract' and its alias 'contrat'), the setup and
+ * the sheet card offered both, so DIGIQUALI_SHEET_LINK_CONTRAT and sheets linked to 'contrat' may exist. The setup now
+ * hides the alias and could no longer disable its constant : it is moved to the constant of the entry it duplicates,
+ * the sheets too (Evarisk/Saturne#1201). Idempotent.
+ *
+ * @return int Number of constants and sheets moved, -1 on error
+ */
+function digiquali_run_linked_object_alias_backward(): int
+{
+    global $conf, $db;
+
+    if (!function_exists('saturne_get_objects_metadata')) {
+        return 0;
+    }
+
+    $objectsMetadata = saturne_get_objects_metadata();
+    $moved           = 0;
+    foreach ($objectsMetadata as $objectType => $objectMetadata) {
+        $aliasOf = $objectMetadata['alias_of'] ?? '';
+        if (empty($aliasOf)) {
+            continue;
+        }
+
+        $aliasConstName = DIGIQUALI_LINKED_OBJECT_CONST_PREFIX . strtoupper($objectType);
+        if (getDolGlobalString($aliasConstName) !== '') {
+            if (getDolGlobalInt($aliasConstName) > 0) {
+                dolibarr_set_const($db, DIGIQUALI_LINKED_OBJECT_CONST_PREFIX . strtoupper($aliasOf), 1, 'integer', 0, '', $conf->entity);
+            }
+            dolibarr_del_const($db, $aliasConstName, $conf->entity);
+            $moved++;
+        }
+
+        $sql  = 'SELECT rowid, element_linked FROM ' . MAIN_DB_PREFIX . 'digiquali_sheet';
+        $sql .= ' WHERE entity = ' . ((int) $conf->entity);
+        $sql .= " AND element_linked LIKE '%" . $db->escape($db->escapeforlike('"' . $objectType . '"')) . "%'";
+        $resql = $db->query($sql);
+        if (!$resql) {
+            return -1;
+        }
+        while ($obj = $db->fetch_object($resql)) {
+            $elementLinked = json_decode((string) $obj->element_linked, true);
+            if (!is_array($elementLinked) || !array_key_exists($objectType, $elementLinked)) {
+                continue;
+            }
+            // As an object, so that a sheet left with no link stays '{}' as the sheet card reads it
+            $elementLinked = (object) digiquali_merge_linked_object_aliases($elementLinked, $objectsMetadata);
+            $sqlUpdate     = 'UPDATE ' . MAIN_DB_PREFIX . "digiquali_sheet SET element_linked = '" . $db->escape(json_encode($elementLinked)) . "'";
+            $sqlUpdate    .= ' WHERE rowid = ' . ((int) $obj->rowid);
+            if (!$db->query($sqlUpdate)) {
+                return -1;
+            }
+            $moved++;
+        }
+        $db->free($resql);
+    }
+
+    return $moved;
+}
+
+/**
  * Get the extrafield definitions carried by DigiQuali linked objects
  *
  * @return array Definitions accepted by saturne_sync_linked_object_extrafields()
@@ -83,6 +172,24 @@ function digiquali_get_linked_object_extrafield_definitions(): array
             'object_types'   => []
         ],
         [
+            // Default sheet of the controls of the object, before the one of its type in the sheet setup. The list
+            // offers every locked control sheet: one not linked to the type of the object is skipped when used, see
+            // digiquali_get_default_control_sheet(). The whole filter sits in brackets, the core cuts it at the first
+            // colon outside of them
+            'name'           => 'qc_default_sheet',
+            'label'          => 'QcDefaultSheet',
+            'type'           => 'sellist',
+            'pos'            => 105,
+            'size'           => '',
+            'default_value'  => '',
+            'param'          => serialize(['options' => ["digiquali_sheet:ref|label:rowid::((type:=:'control') AND (status:=:2) AND (entity:=:\$ENTITY\$))" => null]]),
+            'alwayseditable' => 1,
+            'list'           => 1,
+            'langfile'       => 'digiquali@digiquali',
+            'enabled'        => '$conf->digiquali->enabled',
+            'object_types'   => []
+        ],
+        [
             'name'           => 'control_history_link',
             'label'          => 'ControlHistoryLink',
             'type'           => 'varchar',
@@ -94,7 +201,8 @@ function digiquali_get_linked_object_extrafield_definitions(): array
             'list'           => 5,
             'langfile'       => 'digiquali@digiquali',
             'enabled'        => '$conf->digiquali->enabled',
-            'object_types'   => ['productlot']
+            // A product managed without lots has its own public history, like a lot
+            'object_types'   => ['productlot', 'product']
         ]
     ];
 }

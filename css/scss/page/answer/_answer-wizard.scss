@@ -86,6 +86,11 @@
   padding-top: 1em;
 }
 
+// After the last group, the spacing of a group
+.answer-wizard__after-steps {
+  padding-top: 1.2em;
+}
+
 .answer-wizard__step {
   padding-top: 1.2em;
 
@@ -376,6 +381,127 @@
   .answer-wizard__button {
     flex: 1;
   }
+}
+
+// End of a control on the PWA : two big buttons, fit or unfit, then the sheet that locks it
+.answer-wizard__verdict {
+  margin-top: 1.5em;
+}
+
+.answer-wizard__verdict-title {
+  margin-bottom: 0.6em;
+  font-size: 15px;
+  font-weight: 600;
+  color: $color__public-primary;
+}
+
+.answer-wizard__verdict-choices {
+  display: flex;
+  gap: 0.6em;
+}
+
+.answer-wizard__verdict-choice {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 1.1em 1em;
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+
+  // The light green of the module is too pale under white text
+  &--fit {
+    background: darken($color__green, 25%);
+  }
+
+  &--unfit {
+    background: $color__red;
+  }
+
+  // The verdict given when the control was created, by the quick verdict of the public page
+  &--current {
+    box-shadow: 0 0 0 3px #fff, 0 0 0 6px $color__public-primary;
+  }
+}
+
+// The sheet only shows the title and the warning of the chosen verdict
+.answer-wizard__verdict-sheet-title,
+.answer-wizard__verdict-warning--unfit {
+  display: none;
+}
+
+.answer-wizard__verdict-sheet {
+  &[data-verdict="1"] .answer-wizard__verdict-sheet-title--fit,
+  &[data-verdict="2"] .answer-wizard__verdict-sheet-title--unfit {
+    display: inline;
+  }
+
+  &[data-verdict="2"] .answer-wizard__verdict-warning--unfit {
+    display: block;
+  }
+}
+
+.answer-wizard__verdict-sheet-title {
+  &--fit i {
+    color: $color__green;
+  }
+
+  &--unfit i {
+    color: $color__red;
+  }
+}
+
+.answer-wizard__verdict-warning {
+  margin: 0 0 1em;
+  padding: 0.7em 0.9em;
+  border-radius: 10px;
+  background: rgba($color__yellow, 0.15);
+  color: $color__text-main;
+  font-size: 13px;
+}
+
+.answer-wizard__signature {
+  margin-bottom: 1.2em;
+}
+
+.answer-wizard__signature-label {
+  margin-bottom: 0.4em;
+  font-size: 14px;
+  font-weight: 600;
+  color: $color__public-primary;
+}
+
+.answer-wizard__signature-pad {
+  position: relative;
+}
+
+.answer-wizard__signature-canvas {
+  display: block;
+  width: 100%;
+  height: 160px;
+  box-sizing: border-box;
+  border: 1px dashed $color__public-secondary;
+  border-radius: 10px;
+  background: #fff;
+  touch-action: none;
+}
+
+.answer-wizard__signature-erase {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba($color__public-secondary, 0.25);
+  color: $color__public-primary;
+  cursor: pointer;
 }
 
 // The question card is the widest element of the page: it drives the horizontal overflow

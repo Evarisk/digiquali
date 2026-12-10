@@ -65,9 +65,9 @@ $hookmanager->initHooks(array('controlequipment', 'globalcard')); // Note that c
 // Load object
 include DOL_DOCUMENT_ROOT.'/core/actions_fetchobject.inc.php';
 
-$permissiontoread   = $user->rights->digiquali->control->read;
-$permissiontoadd    = $user->rights->digiquali->control->write;
-$permissiontodelete = $user->rights->digiquali->control->delete || ($permissiontoadd && isset($object->status));
+$permissiontoread   = $user->hasRight('digiquali', 'control', 'read');
+$permissiontoadd    = $user->hasRight('digiquali', 'control', 'write');
+$permissiontodelete = $user->hasRight('digiquali', 'control', 'delete') || ($permissiontoadd && isset($object->status));
 
 // Security check (enable the most restrictive one)
 saturne_check_access($permissiontoread, $object);

@@ -134,6 +134,8 @@ window.digiquali.activity.updateContentEditable = function() {
     }),
     success: function ( resp ) {
       $.jnotify($(resp).find('#success_message').val(), 'success', true, {autoHide: true, TimeShown: 2000, ShowTimeEffect: 200, HideTimeEffect: 200, HorizontalPosition: 'right', VerticalPosition: 'top', ShowOverlay: false});
+      // The page answered with the saved score: the averages of the process card follow it
+      $('#activity_average_scores').replaceWith($(resp).find('#activity_average_scores'));
     },
   });
 };

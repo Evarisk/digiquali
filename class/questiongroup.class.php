@@ -24,6 +24,9 @@
 // Load Saturne libraries.
 dol_include_once('/saturne/class/saturneobject.class.php');
 
+// Load DigiQuali libraries
+require_once __DIR__ . '/sheet.class.php';
+
 /**
  * Class for QuestionGroup.
  */
@@ -221,6 +224,17 @@ class QuestionGroup extends SaturneObject
         if ($result > 0) {
             if (GETPOST('parent_group_id') > 0) {
                 $this->add_object_linked('digiquali_questiongroup', GETPOST('parent_group_id'));
+
+                // A link without position is listed first : the new group goes after the last child of its parent
+                $sheet = new Sheet($this->db);
+                $sheet->updateQuestionsAndGroupsPosition([], [], true, GETPOSTINT('parent_group_id'), 'digiquali_questiongroup');
+
+                // #2932: the parent group keeps a trace of the group created inside it
+                $parentGroup = new self($this->db);
+                if ($parentGroup->fetch(GETPOSTINT('parent_group_id')) > 0) {
+                    $parentGroup->context['added_refs'] = [$this->ref];
+                    $parentGroup->call_trigger('QUESTIONGROUP_ADDQUESTIONGROUP', $user);
+                }
             } else if (GETPOST('sheet_id') > 0) {
                 $sheet = new Sheet($this->db);
                 $sheet->fetch(GETPOSTINT('sheet_id'));
@@ -228,6 +242,7 @@ class QuestionGroup extends SaturneObject
                 $this->add_object_linked('digiquali_sheet', GETPOST('sheet_id'));
 
                 $sheet->updateQuestionsAndGroupsPosition([], [], true);
+                $sheet->context['added_refs'] = [$this->ref];
                 $sheet->call_trigger('SHEET_ADDQUESTIONGROUP', $user);
 
             }
@@ -554,6 +569,13 @@ class QuestionGroup extends SaturneObject
         $question = new Question($this->db);
         $question->fetch($questionId);
         $question->add_object_linked('digiquali_questiongroup', $this->id);
+
+        // A link without position is listed first : the question goes after the last child of the group
+        $sheet = new Sheet($this->db);
+        $sheet->updateQuestionsAndGroupsPosition([], [], true, $this->id, 'digiquali_questiongroup');
+
+        // #2932: the event names the added question
+        $this->context['added_refs'] = [$question->ref];
         $this->call_trigger('QUESTIONGROUP_ADDQUESTION', $user);
     }
 
@@ -581,15 +603,22 @@ class QuestionGroup extends SaturneObject
 
     /**
      * Move questions
+     *
+     * @param  array $questionIds Question ids by position in the group
+     * @return void
      */
     public function updateQuestionsPositions(array $questionIds)
     {
+        $error = 0;
+
+        $this->db->begin();
+
         foreach ($questionIds as $position => $questionId) {
             $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-            $sql .= ' SET position =' . $position;
-            $sql .= ' WHERE fk_source = ' . $this->id;
+            $sql .= ' SET position = ' . ((int) $position);
+            $sql .= ' WHERE fk_source = ' . ((int) $this->id);
             $sql .= ' AND sourcetype = \'digiquali_questiongroup\'';
-            $sql .= ' AND fk_target = ' .  $questionId;
+            $sql .= ' AND fk_target = ' . ((int) $questionId);
             $sql .= ' AND targettype = \'digiquali_question\'';
             $res = $this->db->query($sql);
 
@@ -606,15 +635,22 @@ class QuestionGroup extends SaturneObject
 
     /**
      * Move Groups
+     *
+     * @param  array $questionGroupIds Question group ids by position in the group
+     * @return void
      */
     public function updateQuestionGroupsPositions(array $questionGroupIds)
     {
+        $error = 0;
+
+        $this->db->begin();
+
         foreach ($questionGroupIds as $position => $questionGroupId) {
             $sql = 'UPDATE ' . MAIN_DB_PREFIX . 'element_element';
-            $sql .= ' SET position = ' . $position;
-            $sql .= ' WHERE fk_source = ' . $this->id;
+            $sql .= ' SET position = ' . ((int) $position);
+            $sql .= ' WHERE fk_source = ' . ((int) $this->id);
             $sql .= ' AND sourcetype = \'digiquali_questiongroup\'';
-            $sql .= ' AND fk_target = ' . $questionGroupId;
+            $sql .= ' AND fk_target = ' . ((int) $questionGroupId);
             $sql .= ' AND targettype = \'digiquali_questiongroup\'';
             $res = $this->db->query($sql);
 
@@ -673,21 +709,6 @@ class QuestionGroup extends SaturneObject
     }
 
     /**
-     * Get id of the parent group
-     *
-     * @return int
-     */
-    public function getParentGroupId()
-    {
-        $this->fetchObjectLinked(null, 'digiquali_questiongroup', $this->id, 'digiquali_questiongroup', 'OR', '', 'position');
-
-        if (isset($this->linkedObjectsIds['digiquali_questiongroup'])) {
-            return intval(array_shift($this->linkedObjectsIds['digiquali_questiongroup']));
-        }
-        return 0;
-    }
-
-    /**
      * Return the number of questions in the group
      *
      * @param bool $includeSubGroups If you want to include questions of subgroups or not
@@ -726,7 +747,8 @@ class QuestionGroup extends SaturneObject
         $numberOfQuestions = $this->getNumberOfQuestions();
         $questionsAndGroups = $this->fetchQuestionsAndGroups();
 
-        print '<tr id="group-' . $this->id . '" class="line-row-group question-group" data-id="' . $this->id . '" data-parent-id="' . $this->getParentGroupId() . '" data-position-path="' . $positionPath . '">';
+        // Parent of the line in this sheet: the group it is displayed in, not its first parent group, which can be in another sheet (#2882)
+        print '<tr id="group-' . $this->id . '" class="line-row-group question-group" data-id="' . $this->id . '" data-parent-id="' . $containerGroupId . '" data-position-path="' . $positionPath . '">';
         print '<td colspan="10">';
         print '<div class="group-header" onclick="window.digiquali.sheet.toggleGroup(' . $this->id . ')" style="margin-left: calc(2rem * ' . $subLevel . ');">';
         print '<span class="group-title">' . $this->getNomUrl(1) . ' - ' . $this->label . ' (' . $numberOfQuestions . ' question' . ($numberOfQuestions > 1 ? 's' : '').')</span>';

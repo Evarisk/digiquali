@@ -38,6 +38,7 @@ if (file_exists('../digiquali.main.inc.php')) {
 require_once __DIR__ . '/../../class/control.class.php';
 require_once __DIR__ . '/../../class/sheet.class.php';
 require_once __DIR__ . '/../../lib/digiquali_control.lib.php';
+require_once __DIR__ . '/../../lib/digiquali_sheet.lib.php';
 
 global $conf, $db, $langs, $user;
 
@@ -45,7 +46,8 @@ saturne_load_langs();
 
 // Get parameters
 $action     = GETPOST('action', 'aZ09');
-$fromType   = GETPOST('fromtype', 'aZ');
+// aZ09: some link names hold an underscore (project_task, order_supplier)
+$fromType   = GETPOST('fromtype', 'aZ09');
 $fromId     = GETPOSTINT('fromid');
 $fkSheet    = GETPOSTINT('fk_sheet');
 $projectId  = GETPOSTINT('projectid');
@@ -160,6 +162,59 @@ if ($action == 'add' && $fkSheet > 0) {
         }
         setEventMessages($object->error, $object->errors, 'errors');
     }
+}
+
+// Quick verdict of the public control page: the object is controlled with its default sheet, its simple questions all
+// answered OK or all KO. A compliant verdict may also leave the questions empty (okblank). The answer screen then takes
+// over, for the other questions, the photos, the voice messages, the comment and the validation
+if ($action == 'quickverdict' && !empty($fixedObject)) {
+    $verdict    = GETPOST('verdict', 'aZ09');
+    $quickSheet = in_array($verdict, ['ok', 'okblank', 'ko'], true) ? digiquali_get_default_control_sheet($fixedObject, $fixedObjectType) : null;
+    $returnUrl  = $backtopage ?: $_SERVER['PHP_SELF'] . '?' . http_build_query($createParameters);
+
+    if ($quickSheet === null) {
+        setEventMessages($langs->trans('NoDefaultControlSheet'), [], 'errors');
+        header('Location: ' . $returnUrl);
+        exit;
+    }
+
+    // Control::create() links the objects posted under their post name
+    $_POST[$objectsMetadata[$fixedObjectType]['post_name']] = $fixedObject->id;
+
+    $object = new Control($db);
+
+    $object->fk_sheet           = $quickSheet->id;
+    $object->label              = $quickSheet->label;
+    $object->fk_user_controller = $user->id;
+    $object->projectid          = $quickSheet->fk_project > 0 ? $quickSheet->fk_project : null;
+    $object->verdict            = $verdict == 'ko' ? 2 : 1;
+    $object->status             = Control::STATUS_DRAFT;
+
+    $db->begin();
+
+    $answered = -1;
+    $result   = $object->create($user);
+    if ($result > 0) {
+        $answered = $verdict == 'okblank' ? 0 : $object->fillSimpleAnswers($verdict == 'ok', $user);
+    }
+
+    if ($answered < 0) {
+        $db->rollback();
+        setEventMessages($object->error, $object->errors, 'errors');
+        header('Location: ' . $returnUrl);
+        exit;
+    }
+
+    $db->commit();
+
+    $defaultControlTags = json_decode($quickSheet->default_control_tags ?? '[]', true) ?: [];
+    if (isModEnabled('categorie') && !empty($defaultControlTags)) {
+        $object->setCategories($defaultControlTags);
+    }
+
+    setEventMessages($langs->trans('QuickVerdictControlCreated', $object->ref, $answered), []);
+    header('Location: ' . dol_buildpath('/digiquali/view/frontend/pwa_answer.php', 1) . '?id=' . $object->id . '&object_type=control&source=pwa' . (!empty($backtopage) ? '&backtopage=' . urlencode($backtopage) : ''));
+    exit;
 }
 
 /*

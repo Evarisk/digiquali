@@ -354,3 +354,95 @@ function digiquali_pwa_render_list_items(string $className, string $cardPage, st
 
     return $out;
 }
+
+/**
+ * Tell whether the user still has to sign a control on the PWA before it can be locked.
+ *
+ * The controller is a signatory of every control (Control::create()), and the lock waits for every signature. A user
+ * who asked for the automatic signature on their user card is signed by the validation itself, as long as the control
+ * is still to validate : nothing is drawn then.
+ *
+ * @param  Control $control Control being finished
+ * @param  User    $user    User finishing it
+ * @return bool             True when a signatory line of the user waits for a signature
+ * @throws Exception
+ */
+function digiquali_pwa_control_must_sign(Control $control, User $user): bool
+{
+    global $db;
+
+    dol_include_once('/saturne/class/saturnesignature.class.php');
+
+    $signatory   = new SaturneSignature($db, 'digiquali', $control->element);
+    $signatories = $signatory->fetchSignatories($control->id, $control->element, 't.element_type = "user" AND t.element_id = ' . ((int) $user->id));
+
+    $mustSign = false;
+    if (is_array($signatories)) {
+        foreach ($signatories as $userSignatory) {
+            if ($userSignatory->isAwaitingSignature()) {
+                $mustSign = true;
+                break;
+            }
+        }
+    }
+
+    if ($mustSign && $control->status == Control::STATUS_DRAFT && $signatory->isAutoSignatureEnabled($user->id) && dol_strlen($signatory->fetchUserSignature($user->id)) > 0) {
+        $mustSign = false;
+    }
+
+    return $mustSign;
+}
+
+/**
+ * Finish a validated control from the PWA : its verdict, the signature of the user, then the lock.
+ *
+ * The back office takes these steps one by one (Control::getLockBlockers()). On the PWA they come together at the end
+ * of the control, so that it shows on the public page of its object as soon as it is finished. The control stays
+ * validated with its verdict when something else holds the lock, another attendant who has not signed for instance.
+ *
+ * @param  Control $control   Validated control, its verdict is replaced by the one chosen at the end
+ * @param  User    $user      User finishing the control
+ * @param  int     $verdict   1 = fit (OK), 2 = unfit (KO)
+ * @param  string  $signature Signature drawn by the user, as a data URL, empty when they had nothing to sign
+ * @return array{locked:bool,blockers:string[],error:string} The lock done, or the translation keys of the steps left
+ * @throws Exception
+ */
+function digiquali_pwa_finish_control(Control $control, User $user, int $verdict, string $signature): array
+{
+    global $db;
+
+    dol_include_once('/saturne/class/saturnesignature.class.php');
+
+    $result = ['locked' => false, 'blockers' => [], 'error' => ''];
+
+    $control->verdict = $verdict;
+    if ($control->update($user) <= 0) {
+        $result['error'] = $control->error;
+        return $result;
+    }
+
+    // The page sends the signature without its base64 padding, which the firewall of the core could mistake for the end
+    // of an onxxx= attribute (see answer_wizard.js) : the padding is put back here
+    if (dol_strlen($signature) > 0) {
+        $base64Start = (int) strpos($signature, ',') + 1;
+        $signature  .= str_repeat('=', (4 - (strlen($signature) - $base64Start) % 4) % 4);
+        if (SaturneSignature::isValidSignatureData($signature)) {
+            $signatory = new SaturneSignature($db, 'digiquali', $control->element);
+            if ($signatory->signAsUser($user, $control->id, $control->element, $signature) < 0) {
+                $result['error'] = $signatory->error;
+                return $result;
+            }
+        }
+    }
+
+    $result['blockers'] = $control->getLockBlockers();
+    if (empty($result['blockers'])) {
+        if ($control->setLocked($user) > 0) {
+            $result['locked'] = true;
+        } else {
+            $result['error'] = $control->error;
+        }
+    }
+
+    return $result;
+}

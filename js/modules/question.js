@@ -102,7 +102,8 @@ window.digiquali.question.closePreviewPhoto = function () {
  */
 window.digiquali.question.showPhoto = function() {
   let checkbox = $(this);
-  let photo    = checkbox.closest('.question-table').find('.linked-medias');
+  // The rows of the photo OK / KO, the media blocks inside them follow
+  let photo    = checkbox.closest('.question-table').find('.question-photo-row');
 
   photo.toggleClass('hidden', !checkbox.prop('checked'));
 };

@@ -78,10 +78,11 @@ window.digiquali.sheet.event = function() {
 };
 
 /**
- * Restore the collapsed/expanded state of the navigation tree groups from localStorage.
+ * Restore the collapsed/expanded state of the navigation tree groups from localStorage,
+ * and open the group of the selected question.
  *
  * @since   21.2.0
- * @version 23.1.1
+ * @version 23.5.0
  *
  * @return {void}
  */
@@ -95,6 +96,12 @@ window.digiquali.sheet.restoreTreeState = function() {
       window.digiquali.sheet.setGroupInTreeOpened($(this), savedState[groupId]);
     }
   });
+
+  // The group of the selected question is opened, otherwise a question just created in a closed group stays hidden
+  const selectedQuestion = $('.question-and-group-tree .sub-questions .question-item.selected');
+  if (selectedQuestion.length) {
+    window.digiquali.sheet.setGroupInTreeOpened(selectedQuestion.closest('.sub-questions').prev('.group-item'), true);
+  }
 };
 
 /**
@@ -416,12 +423,20 @@ window.digiquali.sheet.toggleAllMandatory = function() {
 /**
  * Drag and drop for questions and groups inside their parent
  *
+ * Only on a sheet card (.sheet-move-line handles): the question and question group cards also have a #tablelines,
+ * whose lines are sorted by Saturne on their .move-line.ui-sortable-handle; a sortable set here would take the
+ * ui-sortable-handle class off their handles and their lines could no longer be moved (#2298)
+ *
  * @since   21.2.0
- * @version 21.2.0
+ * @version 23.6.0
  *
  * @return {void}
  */
 window.digiquali.sheet.initDragAndDropInParent = function () {
+  if ($('#tablelines .sheet-move-line').length === 0) {
+    return;
+  }
+
   $('#tablelines tbody').sortable(
     {
       handle: $('.sheet-move-line'),

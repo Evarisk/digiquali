@@ -150,11 +150,13 @@ if ($linkedObject->fetch($objectId) <= 0) {
 // The registry of Saturne is keyed by type (thirdparty, productlot...), not by element (societe...): look the
 // entry up by key, then by class. An object missing from the registry keeps an empty entry, its optional parts
 // (picto, parent object) being skipped
-$linkableElement = $linkableElements[$linkedObject->element] ?? [];
+$linkableElement     = $linkableElements[$linkedObject->element] ?? [];
+$linkableElementType = !empty($linkableElement) ? $linkedObject->element : '';
 if (empty($linkableElement)) {
-    foreach ($linkableElements as $metadata) {
+    foreach ($linkableElements as $type => $metadata) {
         if (isset($metadata['class_name']) && strcasecmp($metadata['class_name'], get_class($linkedObject)) === 0) {
-            $linkableElement = $metadata;
+            $linkableElement     = $metadata;
+            $linkableElementType = $type;
             break;
         }
     }
@@ -169,6 +171,15 @@ $routes = [
 ];
 $defaultRoute = 'linkedObjectAndControl';
 $externals    = [];
+
+// Quick verdict: the big OK / KO buttons, for a logged in user allowed to control, once the object has a default sheet
+// (its own, else the one of its type in the sheet setup). The creation page finds the object from its link name. The
+// photos, the voice messages and the comment are given on the answer screen the control opens on
+$quickVerdictSheet    = null;
+$quickVerdictFromType = $linkableElement['link_name'] ?? '';
+if ($linkableElementType !== '' && $quickVerdictFromType !== '' && $user->hasRight('digiquali', 'control', 'write')) {
+    $quickVerdictSheet = digiquali_get_default_control_sheet($linkedObject, $linkableElementType);
+}
 
 /*
  * Actions

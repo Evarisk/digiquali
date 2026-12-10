@@ -200,7 +200,8 @@ class Control extends SaturneObject
 
     /**
      * @var int|string|null Nature of the control : 1 mandatory, it decides the status of the controlled object, 0
-     *                      informative. Null until created : create() then takes the default of the sheet.
+     *                      informative. The one of the sheet, set by create() and kept by update() : only the sheet
+     *                      changes it, see Sheet::alignControls().
      */
     public $mandatory = null;
 
@@ -299,12 +300,10 @@ class Control extends SaturneObject
     {
         global $conf;
 
-        // A control created without a nature (mobile app, vehicle logbook, API) takes the default of its sheet
-        if ($this->mandatory === null || $this->mandatory === '') {
-            $sheet           = $this->getSheet();
-            $this->mandatory = ($sheet !== null && !empty($sheet->default_control_mandatory)) ? 1 : 0;
-        }
-        $this->mandatory = !empty($this->mandatory) ? 1 : 0;
+        // #2931: a control takes the nature of its sheet, whatever the value given (form, mobile app, vehicle logbook,
+        // API, clone)
+        $sheet           = $this->getSheet();
+        $this->mandatory = ($sheet !== null && !empty($sheet->default_control_mandatory)) ? 1 : 0;
 
         $result = parent::create($user, $noTrigger);
         if ($result > 0) {
@@ -373,6 +372,27 @@ class Control extends SaturneObject
     }
 
     /**
+     * Update object into database
+     *
+     * #2931: the nature of the control is the one saved, whatever the value given (card, API) : only the sheet changes
+     * it, see Sheet::alignControls().
+     *
+     * @param  User      $user      User that modifies
+     * @param  int<0,1>  $noTrigger 0 = launch triggers after, 1 = disable triggers
+     * @return int<-1,1>            Return integer < 0 if KO, > 0 if OK
+     * @throws Exception
+     */
+    public function update(User $user, int $noTrigger = 0): int
+    {
+        $resql = $this->db->query('SELECT mandatory FROM ' . $this->db->prefix() . $this->table_element . ' WHERE rowid = ' . ((int) $this->id));
+        if ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $this->mandatory = $obj->mandatory;
+        }
+
+        return parent::update($user, $noTrigger);
+    }
+
+    /**
      * Load list of objects in memory from the database.
      *
      * @param  string      $sortorder    Sort Order
@@ -406,12 +426,14 @@ class Control extends SaturneObject
         $sqlwhere = array();
         if (count($filter) > 0) {
             foreach ($filter as $key => $value) {
+                // customsql first, and the type of a key absent from the fields (customsql, t.xxx) read as empty: reading it
+                // raised "Undefined array key" then "Trying to access array offset on null" (#2885)
                 if ($key == 't.rowid') {
                     $sqlwhere[] = $key . '=' . $value;
-                } elseif (in_array($this->fields[$key]['type'], array('date', 'datetime', 'timestamp'))) {
-                    $sqlwhere[] = $key . ' = \'' . $this->db->idate($value) . '\'';
                 } elseif ($key == 'customsql') {
                     $sqlwhere[] = $value;
+                } elseif (in_array($this->fields[$key]['type'] ?? '', array('date', 'datetime', 'timestamp'))) {
+                    $sqlwhere[] = $key . ' = \'' . $this->db->idate($value) . '\'';
                 } elseif (strpos($value, '%') === false) {
                     $sqlwhere[] = $key . ' IN (' . $this->db->sanitize($this->db->escape($value)) . ')';
                 } else {
@@ -519,6 +541,104 @@ class Control extends SaturneObject
         }
 
         return $this->sheetCache;
+    }
+
+    /**
+     * Answer every simple question of the control the same way: all OK, or all KO
+     *
+     * The quick verdict of the public control page gives one verdict for the whole object. Only the OK / KO questions,
+     * with or without "to fix" and "not applicable", carry it: they get their OK answer (check pictogram) or their KO
+     * answer (times pictogram). The other questions stay empty, no answer of theirs stands for a verdict.
+     *
+     * @param  bool        $isOk True to answer OK, false to answer KO
+     * @param  User        $user User that answers
+     * @return int<-1,max>       Number of questions answered, -1 on error
+     * @throws Exception
+     */
+    public function fillSimpleAnswers(bool $isOk, User $user): int
+    {
+        global $conf;
+
+        require_once __DIR__ . '/answer.class.php';
+        require_once __DIR__ . '/question.class.php';
+
+        $sheet = $this->getSheet();
+        if ($sheet === null) {
+            return 0;
+        }
+
+        $questions = $sheet->fetchAllQuestions();
+        if (!is_array($questions)) {
+            return 0;
+        }
+
+        $answered = 0;
+        foreach ($questions as $question) {
+            if (!in_array($question->type, [Question::TYPE_OK_KO, Question::TYPE_OK_KO_TOFIX_NA], true)) {
+                continue;
+            }
+
+            $answer          = new Answer($this->db);
+            $questionAnswers = $answer->fetchAll('ASC', 'position', 0, 0, ['fk_question' => $question->id, 'status' => 1]);
+
+            $okPosition   = null;
+            $koPosition   = null;
+            $firstCorrect = null;
+            $firstWrong   = null;
+            foreach (is_array($questionAnswers) ? $questionAnswers : [] as $questionAnswer) {
+                $position = (int) $questionAnswer->position;
+                if (($questionAnswer->pictogram ?? '') === 'check' && $okPosition === null) {
+                    $okPosition = $position;
+                }
+                if (($questionAnswer->pictogram ?? '') === 'times' && $koPosition === null) {
+                    $koPosition = $position;
+                }
+                if (!empty($questionAnswer->correct) && $firstCorrect === null) {
+                    $firstCorrect = $position;
+                }
+                if (empty($questionAnswer->correct) && $firstWrong === null) {
+                    $firstWrong = $position;
+                }
+            }
+
+            // The pictogram first, as the control document reads it: the answers of the older questions are all flagged
+            // wrong, OK included. The flag only helps a question whose pictograms were changed, once one answer is right
+            $okPosition     = $okPosition ?? $firstCorrect;
+            $koPosition     = $koPosition ?? ($firstCorrect !== null ? $firstWrong : null);
+            $answerPosition = $isOk ? $okPosition : $koPosition;
+            if ($answerPosition === null) {
+                continue;
+            }
+
+            // The control creation adds one line per question, a line removed since is added back
+            $controlLine = new ControlLine($this->db);
+            $lines       = $controlLine->fetchFromParentWithQuestion($this->id, $question->id);
+            if (is_array($lines) && !empty($lines)) {
+                $controlLine = array_shift($lines);
+            } else {
+                $controlLine->ref         = $controlLine->getNextNumRef();
+                $controlLine->fk_control  = $this->id;
+                $controlLine->fk_question = $question->id;
+                $controlLine->comment     = '';
+                $controlLine->entity      = $conf->entity;
+                $controlLine->status      = 1;
+            }
+
+            $controlLine->answer        = (string) $answerPosition;
+            $controlLine->earned_points = $question->calculateEarnedPoints($controlLine->answer);
+            $controlLine->score_rate    = $question->points > 0 ? $controlLine->earned_points / (float) $question->points : 0.0;
+
+            $result = $controlLine->id > 0 ? $controlLine->update($user) : $controlLine->create($user);
+            if ($result < 0) {
+                $this->error  = $controlLine->error;
+                $this->errors = $controlLine->errors;
+                return -1;
+            }
+
+            $answered++;
+        }
+
+        return $answered;
     }
 
     /**
@@ -895,6 +1015,17 @@ class Control extends SaturneObject
         $result = $object->fetchCommon($fromID);
         if ($result > 0 && ! empty($object->table_element_line)) {
             $object->fetchLines();
+        }
+
+        // #2927: an archived sheet is out of service, a clone would put it back into use without anyone deciding it
+        require_once __DIR__ . '/sheet.class.php';
+        $sheet = new Sheet($this->db);
+        if ($result > 0 && $sheet->fetch((int) $object->fk_sheet) > 0 && (int) $sheet->status === Sheet::STATUS_ARCHIVED) {
+            $this->db->rollback();
+            $langs->load('digiquali@digiquali');
+            $this->error  = $langs->transnoentities('CloneControlArchivedSheet', $sheet->ref);
+            $this->errors = [$this->error];
+            return -1;
         }
 
         $objectRef = $object->ref;

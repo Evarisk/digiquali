@@ -21,8 +21,9 @@
  * \brief   PWA mobile screen to answer the questions of a control or a survey.
  *
  * Same wizard as the public QR page, wrapped in the PWA chrome. Answers are saved on the
- * fly; "Finish" only saves and goes back to the list, validating a control stays an
- * explicit back-office action.
+ * fly. A control ends with its verdict (fit / unfit) : it is then validated, signed by the
+ * user when needed and locked, so that it shows on the public page of its object.
+ * Without the right to set a verdict, "Finish" only validates it.
  */
 
 // Load DigiQuali environment
@@ -49,6 +50,7 @@ require_once __DIR__ . '/../../class/answer.class.php';
 require_once __DIR__ . '/../../lib/digiquali_answer.lib.php';
 require_once __DIR__ . '/../../lib/digiquali_answer_wizard.lib.php';
 require_once __DIR__ . '/../../lib/digiquali_pwa.lib.php';
+require_once __DIR__ . '/../../lib/digiquali_control.lib.php';
 
 global $conf, $db, $hookmanager, $langs, $user;
 
@@ -76,8 +78,11 @@ $hookmanager->initHooks(['pwaanswer', $objectType . 'card']);
 
 $object->fetch($id);
 
-$permissionToRead  = $user->rights->digiquali->$objectType->read;
-$permissionToWrite = $user->rights->digiquali->$objectType->write;
+$permissionToRead  = $user->hasRight('digiquali', $objectType, 'read');
+$permissionToWrite = $user->hasRight('digiquali', $objectType, 'write');
+
+// A control ends with its verdict, as on its card : the signature of the user and the lock come with it
+$permissionToSetVerdict = $objectType == 'control' && !empty($permissionToWrite) && $user->hasRight('digiquali', 'control', 'setverdict');
 
 if (empty($permissionToRead)) {
     accessforbidden();
@@ -86,19 +91,67 @@ if ($object->id <= 0) {
     accessforbidden($langs->trans('ErrorRecordNotFound'));
 }
 
+// The verdict is given at the end of a draft control, the one a quick verdict of the public page created included : the
+// choice made at the end replaces it. A control validated without verdict is finished the same way
+$canSetVerdict = $permissionToSetVerdict && ($object->status == $object::STATUS_DRAFT || ($object->status == $object::STATUS_VALIDATED && empty($object->verdict)));
+
+// A collect session is the template of its responses and is never answered, nor is a response once its session is
+// closed (see lib/digiquali_survey.lib.php) : both are shown read only, and nothing posted here changes them
+$sessionNotice = [];
+if ($objectType == 'survey') {
+    require_once __DIR__ . '/../../lib/digiquali_survey.lib.php';
+    if (digiquali_survey_is_session($object)) {
+        $sessionNotice = ['SurveySessionTemplateTitle', 'SurveySessionTemplateNotAnswered', 'info'];
+    } elseif ((int) $object->status === Survey::STATUS_DRAFT && digiquali_survey_response_session_closed($object)) {
+        $sessionNotice = ['SurveySessionClosedPublic', 'SurveySessionClosedNotSent', 'warning'];
+    }
+}
+
+// The photos, the voice messages and the comment of a control are its own, beside the answers : they stay editable
+// until it is locked, like on its card
+$canEditControlMedias = $objectType == 'control' && !empty($permissionToWrite) && $object->status < $object::STATUS_LOCKED;
+
 /*
  * Actions
  */
 
+// The comment of the control is its public note, the one the public control page shows. The page shows it as plain
+// text : a note written with the editor of the card is only replaced once the text itself is changed, its formatting
+// would be lost otherwise
+$controlNoteText   = $objectType == 'control' ? trim(dol_string_nohtmltag((string) $object->note_public, 0)) : '';
+$postedControlNote = trim(GETPOST('note_public', 'alphanohtml'));
+
+// Saved as it is typed
+if ($action == 'save_note') {
+    $noteSaved = false;
+    if ($canEditControlMedias) {
+        $noteSaved = $postedControlNote === $controlNoteText || $object->setValueFrom('note_public', $postedControlNote, '', null, 'text', '', $user) > 0;
+    }
+
+    top_httphead('application/json');
+    print json_encode(['success' => $noteSaved]);
+    exit;
+}
+
 if ($action == 'save' && !empty($permissionToWrite)) {
+    // The comment of the control goes with the answers when the page is sent as a whole
+    if ($canEditControlMedias && GETPOSTISSET('note_public') && $postedControlNote !== $controlNoteText) {
+        $object->setValueFrom('note_public', $postedControlNote, '', null, 'text', '', $user);
+    }
+
     // Handles both the per-answer autosave and the full form submit. It never validates the
     // object: that only happens when $_POST['public_interface'] is set, which this page never sends.
-    require_once __DIR__ . '/../../core/tpl/digiquali_answers_save_action.tpl.php';
+    // A validated control only receives its verdict here : its answers stay the ones it was validated with
+    $isAutoSave = false;
+    if ($objectType != 'control' || $object->status == $object::STATUS_DRAFT) {
+        require_once __DIR__ . '/../../core/tpl/digiquali_answers_save_action.tpl.php';
+    }
 
     // $isAutoSave is set by the template above. A real submit means the user is done: without
     // this the page would simply redraw itself, which looks like the button did nothing since
-    // the answers were already saved as they were given.
-    if (empty($isAutoSave)) {
+    // the answers were already saved as they were given. A submit the template refused (a session,
+    // or a response of a closed one, see $sessionNotice) validates nothing : the page shows why
+    if (empty($isAutoSave) && empty($sessionNotice)) {
         // Locking the answers is irreversible for the user, so it only happens through the
         // explicit confirmation sheet, never as a side effect of saving
         if (GETPOSTINT('validate_object') && $object->status == $object::STATUS_DRAFT) {
@@ -109,16 +162,45 @@ if ($action == 'save' && !empty($permissionToWrite)) {
             $object->call_trigger(dol_strtoupper($object->element) . '_SAVEANSWER', $user);
         }
 
-        setEventMessages($langs->trans('AnswerSaved'), []);
+        // Verdict chosen at the end of the control : it is signed and locked in the same go, so that it shows on the
+        // public page of its object right away
+        $verdict = GETPOSTINT('verdict');
+        if ($canSetVerdict && in_array($verdict, [1, 2], true) && $object->status == $object::STATUS_VALIDATED) {
+            $finishResult = digiquali_pwa_finish_control($object, $user, $verdict, GETPOST('controller_signature', 'none'));
+            if (!empty($finishResult['locked'])) {
+                setEventMessages($langs->trans('PwaControlLocked'), []);
+            } elseif (!empty($finishResult['blockers'])) {
+                $lockStepsLeft = array_map(function ($blocker) use ($langs) {
+                    return $langs->transnoentities($blocker);
+                }, $finishResult['blockers']);
+                setEventMessages($langs->trans('PwaControlNotLockedYet') . ' ' . implode(', ', $lockStepsLeft), [], 'warnings');
+            } else {
+                setEventMessages($finishResult['error'], [], 'errors');
+            }
+        } else {
+            setEventMessages($langs->trans('AnswerSaved'), []);
+        }
+
         header('Location: ' . $pwaBackUrl);
         exit;
     }
 }
 
-if (!empty($permissionToWrite)) {
-    // Actions uploadPhoto, uploadFile, deletePhoto, deleteFile posted by the Saturne media block.
+if (!empty($permissionToWrite) && empty($sessionNotice)) {
+    // Actions uploadPhoto, uploadFile, deletePhoto, deleteFile, add_audio, delete_audio posted by the Saturne media block.
     // It replays the HTML of the response to refresh itself, so this must not redirect.
     require __DIR__ . '/../../core/tpl/actions/digiquali_media_block_actions.tpl.php';
+
+    // A photo added to the folder of the control, or its photo removed : the control keeps one, the public control page
+    // showing only that one
+    if ($canEditControlMedias && in_array($action, ['uploadPhoto', 'linkPhoto', 'deletePhoto'], true) && GETPOST('sub_dir', 'alphanohtml') === digiquali_control_photo_sub_dir($object)) {
+        digiquali_control_refresh_photo($object, $user);
+    }
+}
+
+// Read only from here, as the public answer page shows a closed response : no field, no button to finish
+if (!empty($sessionNotice)) {
+    $object->status = $object::STATUS_LOCKED;
 }
 
 /*
@@ -131,6 +213,13 @@ $help_url = 'FR:Module_DigiQuali';
 // JS and its CSS: without saturne.min.css the linked photos render unconstrained.
 $moreJS   = ['/saturne/js/saturne.min.js', '/digiquali/js/digiquali.min.js'];
 $moreCSS  = ['/saturne/css/saturne.min.css', '/digiquali/css/digiquali.min.css'];
+
+// End of a control : its verdict, then the signature of the user when the lock still waits for it
+$showVerdict = $canSetVerdict;
+$mustSign    = $showVerdict && digiquali_pwa_control_must_sign($object, $user);
+if ($mustSign) {
+    $moreJS[] = '/saturne/js/includes/signature-pad.min.js';
+}
 
 $conf->dol_hide_topmenu  = 1;
 $conf->dol_hide_leftmenu = 1;
@@ -152,14 +241,28 @@ print '<input type="hidden" name="action" value="save">';
 
 print '<div class="question-answer-container question-answer-container-pwa">';
 
+if (!empty($sessionNotice)) {
+    print saturne_show_notice($langs->transnoentities($sessionNotice[0]), $langs->transnoentities($sessionNotice[1]), $sessionNotice[2], 'pwa-answer-session', true, false);
+}
+
 // Intro screen: what is being answered
 ob_start();
 require __DIR__ . '/../../core/tpl/frontend/pwa_answer_object_header.tpl.php';
 $wizardIntroHtml = ob_get_clean();
 
-// Summary screen: save everything and go back to the list
+// After the questions: the photos, the voice messages and the comment of a control
+$wizardAfterStepsHtml = '';
+if ($objectType == 'control') {
+    ob_start();
+    require __DIR__ . '/../../core/tpl/frontend/pwa_answer_control_medias.tpl.php';
+    $wizardAfterStepsHtml = ob_get_clean();
+}
+
+// Summary screen: the verdict of a control, otherwise save everything and go back to the list
 ob_start();
-if ($object->status == $object::STATUS_DRAFT && !empty($permissionToWrite)) {
+if ($showVerdict) {
+    require __DIR__ . '/../../core/tpl/frontend/pwa_control_verdict.tpl.php';
+} elseif ($object->status == $object::STATUS_DRAFT && !empty($permissionToWrite)) {
     print '<div class="answer-wizard__summary-actions">';
     print '<button type="button" class="answer-wizard__button answer-wizard__button--primary answer-wizard__finish">' . $langs->trans('AnswerWizardFinish') . '</button>';
     print '</div>';
@@ -168,7 +271,7 @@ $wizardSummaryExtraHtml = ob_get_clean();
 
 $isFrontend            = true;
 $wizardExtraClass      = 'answer-wizard--pwa';
-$wizardValidateConfirm = true;
+$wizardValidateConfirm = !$showVerdict;
 require __DIR__ . '/../../core/tpl/frontend/digiquali_answer_wizard.tpl.php';
 
 print '</div>';

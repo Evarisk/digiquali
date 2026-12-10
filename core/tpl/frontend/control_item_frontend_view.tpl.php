@@ -30,7 +30,9 @@
 $controlStatusDisplays = [
     'ok'      => ['icon' => 'fa-check', 'label' => 'ControlStatusOk'],
     'ko'      => ['icon' => 'fa-exclamation', 'label' => 'ControlStatusKo'],
-    'overdue' => ['icon' => 'fa-hourglass-end', 'label' => 'ControlStatusOverdue']
+    'overdue' => ['icon' => 'fa-hourglass-end', 'label' => 'ControlStatusOverdue'],
+    // Validated control waiting to be locked, listed with DIGIQUALI_SHOW_PENDING_CONTROLS_ON_PUBLIC_HISTORY
+    'pending' => ['icon' => 'fa-hourglass-half', 'label' => 'ControlStatusPending']
 ]; ?>
 
 <div class="pwa-container public-control-screen">
@@ -39,7 +41,8 @@ $controlStatusDisplays = [
     <?php if (empty($controlInfoArray['control'])) : ?>
         <div class="pwa-empty">
             <i class="fas fa-clipboard-check"></i>
-            <p><?php echo $langs->transnoentities('NoControlYet'); ?></p>
+            <?php // Controls under way but none locked yet: saying none was carried out would be wrong ?>
+            <p><?php echo $langs->transnoentities(!empty($controlInfoArray['status']['unlocked_controls']) ? 'NoLockedControlYet' : 'NoControlYet'); ?></p>
         </div>
     <?php else : ?>
         <div class="pwa-list">

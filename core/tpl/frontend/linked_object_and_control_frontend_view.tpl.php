@@ -24,6 +24,7 @@
 /**
  * The following vars must be defined:
  * Variable : $linkedObject, $linkableElements, $controlInfoArray
+ * Optional : $quickVerdictSheet, $quickVerdictFromType (quick verdict, when the object has a default sheet)
  */
 
 $linkedObjectInfoArray = get_linked_object_infos($linkedObject, $linkableElements);
@@ -74,7 +75,7 @@ $hasObjectImage = !empty($linkedObjectInfoArray['images']) && strpos($linkedObje
         <div class="public-control-status__body">
             <div class="public-control-status__label"><?php echo $langs->transnoentities($controlStatusDisplay['label']); ?></div>
             <div class="public-control-status__detail">
-                <?php echo !empty($lastControl) ? $langs->transnoentities($isMandatory ? 'MandatoryControlOn' : 'LastControlOn', dol_print_date($lastControl['control_date'], 'day')) : $langs->transnoentities('NoControlYet'); ?>
+                <?php echo !empty($lastControl) ? $langs->transnoentities($isMandatory ? 'MandatoryControlOn' : 'LastControlOn', dol_print_date($lastControl['control_date'], 'day')) : $langs->transnoentities(!empty($controlStatus['unlocked_controls']) ? 'NoLockedControlYet' : 'NoControlYet'); ?>
             </div>
             <?php if ($controlStatus['key'] == 'overdue') : ?>
                 <div class="public-control-status__detail"><?php echo $langs->transnoentities('ControlStatusOverdueDetail'); ?></div>
@@ -82,7 +83,11 @@ $hasObjectImage = !empty($linkedObjectInfoArray['images']) && strpos($linkedObje
         </div>
     </div>
 
-    <?php if (!empty($lastControl)) : ?>
+    <?php if (!empty($quickVerdictSheet)) {
+        require __DIR__ . '/public_control_quick_verdict.tpl.php';
+    }
+
+    if (!empty($lastControl)) : ?>
         <div class="pwa-section">
             <h2 class="pwa-section-title"><i class="far fa-calendar-alt"></i> <?php echo $langs->transnoentities('NextControl'); ?></h2>
             <div class="public-control-panel">

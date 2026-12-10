@@ -103,6 +103,8 @@ require_once DOL_DOCUMENT_ROOT . '/core/actions_fetchobject.inc.php';
 $permissiontoread   = $user->hasRight($object->module, $object->element, 'read');
 $permissiontoadd    = $user->hasRight($object->module, $object->element, 'write');
 $permissiontodelete = $user->hasRight($object->module, $object->element, 'delete') || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
+// The example photos change with the question, until it is locked
+$permissionToChangePhotos = $permissiontoadd && ($object->id <= 0 || $object->status < Question::STATUS_LOCKED);
 
 // Security check
 saturne_check_access($permissiontoread, $object);
@@ -125,9 +127,13 @@ if (empty($reshook)) {
 	if (empty($backtopage) || ($cancel && empty($id))) {
 		if (empty($backtopage) || ($cancel && strpos($backtopage, '__ID__'))) {
 			if (empty($id) && (($action != 'add' && $action != 'create') || $cancel)) $backtopage = $backurlforlist;
-			else $backtopage = dol_buildpath('/digiquali/view/question/question_card.php', 1).'?id='.($id > 0 ? $id : '__ID__') . ($sheetId ? '&sheet_id=' . $sheetId : '');
+			else $backtopage = dol_buildpath('/digiquali/view/question/question_card.php', 1).'?id='.($id > 0 ? $id : '__ID__') . ($sheetId ? '&sheet_id=' . $sheetId : '') . ($questionGroupId ? '&question_group_id=' . $questionGroupId : '');
 		}
 	}
+
+	// Photos added, taken from the media library or removed by the media blocks of the example photos (photo OK / KO):
+	// answered with the refreshed block, the request ends there
+	digiquali_question_media_actions($object, (string) $action, $permissionToChangePhotos, $permissionToChangePhotos && ($object->id <= 0 || $permissiontodelete));
 
 	if ($action == 'add' && !empty($permissiontoadd)) {
 		foreach ($object->fields as $key => $val) {
@@ -197,98 +203,7 @@ if (empty($reshook)) {
 			}
 		}
 
-		if ( ! $error && ! empty($conf->global->MAIN_UPLOAD_DOC) && isset($_FILES['userfile'])) {
-			// Define relativepath and upload_dir
-			$relativepath                                             = '/question/tmp/QU0/photo_ok';
-			$upload_dir                                               = $conf->digiquali->multidir_output[$conf->entity] . '/' . $relativepath;
-			if (is_array($_FILES['userfile']['tmp_name'])) $userfiles = $_FILES['userfile']['tmp_name'];
-			else $userfiles                                           = array($_FILES['userfile']['tmp_name']);
-
-			foreach ($userfiles as $key => $userfile) {
-				if (empty($_FILES['userfile']['tmp_name'][$key])) {
-					if ($_FILES['userfile']['error'][$key] == 1 || $_FILES['userfile']['error'][$key] == 2) {
-						setEventMessages($langs->trans('ErrorFileSizeTooLarge'), null, 'errors');
-					}
-					if ($_FILES['userfile']['error'][$key] == 4) {
-						$error++;
-					}
-				}
-			}
-
-			if ( ! $error) {
-				// No thumbs here: the block below creates them on the final file, once moved to the question directory
-				dol_add_file_process($upload_dir, 0, 1, 'userfile', '', null, '', 0);
-			}
-			$error = 0;
-		}
-
-		if ( ! $error && ! empty($conf->global->MAIN_UPLOAD_DOC) && isset($_FILES['userfile2'])) {
-			// Define relativepath and upload_dir
-			$relativepath                                             = '/question/tmp/QU0/photo_ko';
-			$upload_dir                                               = $conf->digiquali->multidir_output[$conf->entity] . '/' . $relativepath;
-			if (is_array($_FILES['userfile2']['tmp_name'])) $userfiles = $_FILES['userfile2']['tmp_name'];
-			else $userfiles                                           = array($_FILES['userfile2']['tmp_name']);
-
-			foreach ($userfiles as $key => $userfile) {
-				if (empty($_FILES['userfile2']['tmp_name'][$key])) {
-					if ($_FILES['userfile2']['error'][$key] == 1 || $_FILES['userfile2']['error'][$key] == 2) {
-						setEventMessages($langs->trans('ErrorFileSizeTooLarge'), null, 'errors');
-					}
-					if ($_FILES['userfile']['error'][$key] == 4) {
-						$error++;
-					}
-				}
-			}
-
-			if ( ! $error) {
-				// No thumbs here: the block below creates them on the final file, once moved to the question directory
-				dol_add_file_process($upload_dir, 0, 1, 'userfile2', '', null, '', 0);
-			}
-			$error = 0;
-		}
-
 		if (!$error) {
-			$types = array('photo_ok', 'photo_ko');
-
-			foreach ($types as $type) {
-				$pathToTmpPhoto = $conf->digiquali->multidir_output[$conf->entity] . '/question/tmp/QU0/' . $type;
-				$photoList = dol_dir_list($conf->digiquali->multidir_output[$conf->entity] . '/question/tmp/' . 'QU0/' . $type, 'files');
-				if (is_array($photoList) && !empty($photoList)) {
-					foreach ($photoList as $photo) {
-						$pathToQuestionPhoto = $conf->digiquali->multidir_output[$conf->entity] . '/question/' . $object->getNextNumRef();
-						if (!is_dir($pathToQuestionPhoto)) {
-							mkdir($pathToQuestionPhoto);
-						}
-						$pathToQuestionPhotoType = $conf->digiquali->multidir_output[$conf->entity] . '/question/' . $object->getNextNumRef() . '/' . $type;
-						if (!is_dir($pathToQuestionPhotoType)) {
-							mkdir($pathToQuestionPhotoType);
-						}
-
-						copy($photo['fullname'], $pathToQuestionPhotoType . '/' . $photo['name']);
-
-						$destfull = $pathToQuestionPhotoType . '/' . $photo['name'];
-
-						if (empty($object->$type)) {
-							$object->$type = $photo['name'];
-						}
-
-						$imgThumbMini   = vignette($destfull, $conf->global->DIGIQUALI_MEDIA_MAX_WIDTH_MINI, $conf->global->DIGIQUALI_MEDIA_MAX_HEIGHT_MINI, '_mini');
-						$imgThumbSmall  = vignette($destfull, $conf->global->DIGIQUALI_MEDIA_MAX_WIDTH_SMALL, $conf->global->DIGIQUALI_MEDIA_MAX_HEIGHT_SMALL, '_small');
-						// The core vignette() only accepts '_small' and '_mini': with '_medium' or '_large' it wrote the image to a file
-						// named 'Bad parameter extName' next to this page, saturne_vignette() accepts them
-						$imgThumbMedium = saturne_vignette($destfull, getDolGlobalInt('DIGIQUALI_MEDIA_MAX_WIDTH_MEDIUM'), getDolGlobalInt('DIGIQUALI_MEDIA_MAX_HEIGHT_MEDIUM'), '_medium');
-						$imgThumbLarge  = saturne_vignette($destfull, getDolGlobalInt('DIGIQUALI_MEDIA_MAX_WIDTH_LARGE'), getDolGlobalInt('DIGIQUALI_MEDIA_MAX_HEIGHT_LARGE'), '_large');
-						unlink($photo['fullname']);
-					}
-				}
-				$filesThumbs = dol_dir_list($pathToTmpPhoto . '/thumbs/');
-				if (is_array($filesThumbs) && !empty($filesThumbs)) {
-					foreach ($filesThumbs as $fileThumb) {
-						unlink($fileThumb['fullname']);
-					}
-				}
-			}
-
             $objectConfig = ['config' => []];
             if (GETPOSTISSET('step') && !empty(GETPOSTINT('step'))) {
                 $objectConfig['config'][$object->type]['step'] = max(2, GETPOSTINT('step'));
@@ -325,6 +240,9 @@ if (empty($reshook)) {
 			$result = $object->create($user);
 			if ($result > 0) {
                 // Creation OK
+                // The photos sent on the form waited in a folder of the session: under the reference of the question now
+                digiquali_question_move_creation_photos($object, $user);
+
                 // Category association
                 $categories = GETPOST('categories', 'array');
                 $object->setCategories($categories);
@@ -766,8 +684,8 @@ if (empty($reshook)) {
 		$action = '';
 	}
 
-	// Action clone object
-	if ($action == 'confirm_clone' && $confirm == 'yes') {
+	// Action clone object: #2929 a clone is a creation, it needs the write right
+	if ($action == 'confirm_clone' && $confirm == 'yes' && $permissiontoadd) {
 		$options['label']      = GETPOST('clone_label');
 		$options['photos']     = GETPOST('clone_photos');
 		$options['categories'] = GETPOST('clone_categories');
@@ -1044,44 +962,13 @@ if ($action == 'create') {
 	print $form->textwithpicto('', $langs->trans('ShowPhotoTooltip'));
 	print '</td></tr>';
 
-	// Photo OK -- Photo OK
-	print '<tr class="linked-medias photo_ok ' . (GETPOST('show_photo') ? '' : 'hidden') . '"><td class=""><label for="photo_ok">' . $langs->trans("PhotoOk") . '</label></td><td class="linked-medias-list">'; ?>
-	<input hidden multiple class="fast-upload<?php echo getDolGlobalInt('SATURNE_USE_FAST_UPLOAD_IMPROVEMENT') ? '-improvement' : ''; ?>" id="fast-upload-photo-ok" type="file" name="userfile[]" capture="environment" accept="image/*">
-    <input type="hidden" class="fast-upload-options" data-from-type="question" data-from-subtype="photo_ok" data-from-subdir="photo_ok"/>
-	<label for="fast-upload-photo-ok">
-		<div class="wpeo-button button-square-50">
-			<i class="fas fa-camera"></i><i class="fas fa-plus-circle button-add"></i>
-		</div>
-	</label>
-	<input type="hidden" class="favorite-photo" id="photo_ok" name="photo_ok" value="<?php echo GETPOST('favorite_photo_ok') ?>"/>
-	<div class="wpeo-button button-square-50 open-media-gallery add-media modal-open" value="0">
-		<input type="hidden" class="modal-options" data-modal-to-open="media_gallery" data-from-id="<?php echo 0 ?>" data-from-type="question" data-from-subtype="photo_ok" data-from-subdir="photo_ok"/>
-		<i class="fas fa-folder-open"></i><i class="fas fa-plus-circle button-add"></i>
-	</div>
-	<?php
-	$relativepath = 'digiquali/medias/thumbs';
-	print saturne_show_medias_linked('digiquali', $conf->digiquali->multidir_output[$conf->entity] . '/question/tmp/QU0/photo_ok', 'small', '', 0, 0, 0, 50, 50, 0, 0, 0, 'question/tmp/QU0/photo_ok', $object, 'photo_ok', 1, $permissiontodelete);
-	print '</td></tr>';
-
-	print '<tr></tr>';
-
-	// Photo KO -- Photo KO
-	print '<tr class="linked-medias photo_ko ' . (GETPOST('show_photo') ? '' : 'hidden') . '"><td class=""><label for="photo_ko">' . $langs->trans("PhotoKo") . '</label></td><td class="linked-medias-list">'; ?>
-	<input hidden multiple class="fast-upload<?php echo getDolGlobalInt('SATURNE_USE_FAST_UPLOAD_IMPROVEMENT') ? '-improvement' : ''; ?>" id="fast-upload-photo-ko" type="file" name="userfile[]" capture="environment" accept="image/*">
-    <input type="hidden" class="fast-upload-options" data-from-type="question" data-from-subtype="photo_ko" data-from-subdir="photo_ko"/>
-	<label for="fast-upload-photo-ko">
-		<div class="wpeo-button button-square-50">
-			<i class="fas fa-camera"></i><i class="fas fa-plus-circle button-add"></i>
-		</div>
-	</label>
-	<input type="hidden" class="favorite-photo" id="photo_ko" name="photo_ko" value="<?php echo GETPOST('favorite_photo_ko') ?>"/>
-	<div class="wpeo-button button-square-50 open-media-gallery add-media modal-open" value="0">
-        <input type="hidden" class="modal-options" data-modal-to-open="media_gallery" data-from-id="<?php echo 0 ?>" data-from-type="question" data-from-subtype="photo_ko" data-from-subdir="photo_ko"/>
-		<i class="fas fa-folder-open"></i><i class="fas fa-plus-circle button-add"></i>
-	</div>
-	<?php
-	print saturne_show_medias_linked('digiquali', $conf->digiquali->multidir_output[$conf->entity] . '/question/tmp/QU0/photo_ko', 'small', '', 0, 0, 0, 50, 50, 0, 0, 0, 'question/tmp/QU0/photo_ko', $object, 'photo_ko', 1, $permissiontodelete);
-	print '</td></tr>';
+	// Photo OK, photo KO: the media blocks of Saturne (camera, device, media library, photo editor). The question has
+	// no reference yet: the photos wait in a folder of the session until it is created
+	foreach (['photo_ok' => 'PhotoOk', 'photo_ko' => 'PhotoKo'] as $photoType => $photoLabel) {
+		print '<tr class="question-photo-row ' . $photoType . (GETPOST('show_photo') ? '' : ' hidden') . '"><td>' . $langs->trans($photoLabel) . '</td><td class="linked-medias-list">';
+		print digiquali_question_media_block($object, $photoType, $permissiontoadd);
+		print '</td></tr>';
+	}
 
 	// Categories
 	if (!empty($conf->categorie->enabled)) {
@@ -1212,44 +1099,12 @@ if (($id || $ref) && $action == 'edit') {
 	print $form->textwithpicto('', $langs->trans('ShowPhotoTooltip'));
 	print '</td></tr>';
 
-	// Photo OK -- Photo OK
-	print '<tr class="' . ($object->show_photo ? ' linked-medias photo_ok' : ' linked-medias photo_ok hidden' ) . '"><td><label for="photo_ok">' . $langs->trans("PhotoOk") . '</label></td><td class="linked-medias-list">'; ?>
-	<input hidden multiple class="fast-upload<?php echo getDolGlobalInt('SATURNE_USE_FAST_UPLOAD_IMPROVEMENT') ? '-improvement' : ''; ?>" id="fast-upload-photo-ok" type="file" name="userfile[]" capture="environment" accept="image/*">
-    <input type="hidden" class="fast-upload-options" data-from-subtype="photo_ok" data-from-subdir="photo_ok"/>
-	<label for="fast-upload-photo-ok">
-		<div class="wpeo-button button-square-50">
-			<i class="fas fa-camera"></i><i class="fas fa-plus-circle button-add"></i>
-		</div>
-	</label>
-	<input type="hidden" class="favorite-photo" id="photo_ok" name="photo_ok" value="<?php echo (dol_strlen($object->photo_ok) > 0 ? $object->photo_ok : GETPOST('favorite_photo_ok')) ?>"/>
-	<div class="wpeo-button button-square-50 open-media-gallery add-media modal-open" value="0">
-        <input type="hidden" class="modal-options" data-modal-to-open="media_gallery" data-from-id="<?php echo $object->id ?>" data-from-type="question" data-from-subtype="photo_ok" data-from-subdir="photo_ok"/>
-		<i class="fas fa-folder-open"></i><i class="fas fa-plus-circle button-add"></i>
-	</div>
-	<?php
-	$relativepath = 'digiquali/medias/thumbs';
-	print saturne_show_medias_linked('digiquali', $conf->digiquali->multidir_output[$conf->entity] . '/question/'. $object->ref . '/photo_ok', 'small', '', 0, 0, 0, 50, 50, 0, 0, 0, 'question/'. $object->ref . '/photo_ok', $object, 'photo_ok', 1, $permissiontodelete);
-	print '</td></tr>';
-
-	print '<tr></tr>';
-
-	// Photo KO -- Photo KO
-	print '<tr class="' . ($object->show_photo ? ' linked-medias photo_ko' : ' linked-medias photo_ko hidden' ) . '"><td><label for="photo_ko">' . $langs->trans("PhotoKo") . '</label></td><td class="linked-medias-list">'; ?>
-	<input hidden multiple class="fast-upload<?php echo getDolGlobalInt('SATURNE_USE_FAST_UPLOAD_IMPROVEMENT') ? '-improvement' : ''; ?>" id="fast-upload-photo-ko" type="file" name="userfile[]" capture="environment" accept="image/*">
-    <input type="hidden" class="fast-upload-options" data-from-subtype="photo_ko" data-from-subdir="photo_ko"/>
-	<label for="fast-upload-photo-ko">
-		<div class="wpeo-button button-square-50">
-			<i class="fas fa-camera"></i><i class="fas fa-plus-circle button-add"></i>
-		</div>
-	</label>
-	<input type="hidden" class="favorite-photo" id="photo_ko" name="photo_ko" value="<?php echo (dol_strlen($object->photo_ko) > 0 ? $object->photo_ko : GETPOST('favorite_photo_ko')) ?>"/>
-	<div class="wpeo-button button-square-50 open-media-gallery add-media modal-open" value="0">
-        <input type="hidden" class="modal-options" data-modal-to-open="media_gallery" data-from-id="<?php echo $object->id ?>" data-from-type="question" data-from-subtype="photo_ko" data-from-subdir="photo_ko"/>
-		<i class="fas fa-folder-open"></i><i class="fas fa-plus-circle button-add"></i>
-	</div>
-	<?php
-	print saturne_show_medias_linked('digiquali', $conf->digiquali->multidir_output[$conf->entity] . '/question/'. $object->ref . '/photo_ko', 'small', '', 0, 0, 0, 50, 50, 0, 0, 0, 'question/'. $object->ref . '/photo_ko', $object, 'photo_ko', 1, $permissiontodelete);
-	print '</td></tr>';
+	// Photo OK, photo KO: the media blocks of Saturne (camera, device, media library, photo editor)
+	foreach (['photo_ok' => 'PhotoOk', 'photo_ko' => 'PhotoKo'] as $photoType => $photoLabel) {
+		print '<tr class="question-photo-row ' . $photoType . ($object->show_photo ? '' : ' hidden') . '"><td>' . $langs->trans($photoLabel) . '</td><td class="linked-medias-list">';
+		print digiquali_question_media_block($object, $photoType, $permissionToChangePhotos);
+		print '</td></tr>';
+	}
 
 	// Tags-Categories
 	if ($conf->categorie->enabled) {
@@ -1398,21 +1253,12 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 	print '</td></tr>';
 
 	if ($object->show_photo > 0) {
-		//Photo OK -- Photo OK
-		print '<tr><td class="titlefield">';
-		print $langs->trans("PhotoOk");
-		print '</td>';
-		print '<td>';
-		print saturne_show_medias_linked('digiquali', $conf->digiquali->multidir_output[$conf->entity] . '/question/'. $object->ref . '/photo_ok', 'small', '', 0, 0, 0, 50, 50, 0, 0, 0, 'question/'. $object->ref . '/photo_ok', $object, 'photo_ok', 0, 0, 0,1);
-		print '</td></tr>';
-
-		//Photo KO -- Photo KO
-		print '<tr><td class="titlefield">';
-		print $langs->trans("PhotoKo");
-		print '</td>';
-		print '<td>';
-		print saturne_show_medias_linked('digiquali', $conf->digiquali->multidir_output[$conf->entity] . '/question/'. $object->ref . '/photo_ko', 'small', '', 0, 0, 0, 50, 50, 0, 0, 0, 'question/'. $object->ref . '/photo_ko', $object, 'photo_ko', 0, 0, 0,1);
-		print '</td></tr>';
+		// Photo OK, photo KO: the media blocks of Saturne, photos added or removed here while the question is not locked
+		foreach (['photo_ok' => 'PhotoOk', 'photo_ko' => 'PhotoKo'] as $photoType => $photoLabel) {
+			print '<tr class="question-photo-row ' . $photoType . '"><td class="titlefield">' . $langs->trans($photoLabel) . '</td><td class="linked-medias-list">';
+			print digiquali_question_media_block($object, $photoType, $permissionToChangePhotos);
+			print '</td></tr>';
+		}
 	}
 
 	// Categories

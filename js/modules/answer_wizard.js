@@ -55,7 +55,7 @@ window.digiquali.answerWizard.init = function() {
  * Answer wizard events
  *
  * @since   21.0.0
- * @version 21.0.0
+ * @version 23.5.0
  *
  * @return {void}
  */
@@ -66,6 +66,9 @@ window.digiquali.answerWizard.event = function() {
   $(document).on('click', '[data-goto-question]', window.digiquali.answerWizard.goToQuestion);
   $(document).on('click', '.answer-wizard__finish', window.digiquali.answerWizard.openConfirm);
   $(document).on('click', '.answer-wizard__confirm-close', window.digiquali.answerWizard.closeConfirm);
+  $(document).on('click', '.answer-wizard__verdict-choice', window.digiquali.answerWizard.openVerdict);
+  $(document).on('click', '.answer-wizard__signature-erase', window.digiquali.answerWizard.clearSignature);
+  $(document).on('click', '.answer-wizard__verdict-submit', window.digiquali.answerWizard.fillSignature);
 
   // Same interactions as object.js, but here they only recompute the local progress
   $(document).on('click', '.answer-wizard .answer:not(.disable)', window.digiquali.answerWizard.refreshProgress);
@@ -222,6 +225,95 @@ window.digiquali.answerWizard.openConfirm = function() {
  */
 window.digiquali.answerWizard.closeConfirm = function() {
   $('.answer-wizard__confirm').prop('hidden', true);
+};
+
+/**
+ * Open the sheet that ends a control with the chosen verdict (fit / unfit)
+ *
+ * @since   23.5.0
+ * @version 23.5.0
+ *
+ * @return {void}
+ */
+window.digiquali.answerWizard.openVerdict = function() {
+  const $wizard  = $('.answer-wizard');
+  const $sheet   = $wizard.find('.answer-wizard__verdict-sheet');
+  const verdict  = $(this).attr('data-verdict');
+  const answered = parseInt($wizard.attr('data-answered-questions'), 10) || 0;
+  const total    = parseInt($wizard.attr('data-total-questions'), 10) || 0;
+  const $text    = $sheet.find('.answer-wizard__confirm-text');
+
+  $sheet.attr('data-verdict', verdict);
+  $sheet.find('input[name="verdict"]').val(verdict);
+  $text.text(($text.attr('data-pattern') || '').replace('%COUNT%', answered).replace('%TOTAL%', total));
+  $sheet.prop('hidden', false);
+
+  // The canvas takes its size once shown
+  window.digiquali.answerWizard.initSignaturePad($sheet);
+};
+
+/**
+ * Set up the signature pad of the verdict sheet, once : what is drawn stays when the sheet is closed and opened again
+ *
+ * @since   23.5.0
+ * @version 23.5.0
+ *
+ * @param  {jQuery} $sheet Verdict sheet
+ * @return {void}
+ */
+window.digiquali.answerWizard.initSignaturePad = function($sheet) {
+  const canvas = $sheet.find('.answer-wizard__signature-canvas')[0];
+  if (!canvas || canvas.signaturePad || typeof SignaturePad === 'undefined') {
+    return;
+  }
+
+  const ratio   = Math.max(window.devicePixelRatio || 1, 1);
+  canvas.width  = canvas.offsetWidth * ratio;
+  canvas.height = canvas.offsetHeight * ratio;
+  canvas.getContext('2d').scale(ratio, ratio);
+
+  canvas.signaturePad = new SignaturePad(canvas, {
+    penColor: 'rgb(0, 0, 0)',
+    onEnd: function() {
+      $sheet.find('.answer-wizard__verdict-submit').prop('disabled', false);
+    }
+  });
+};
+
+/**
+ * Erase the signature drawn on the verdict sheet : the control cannot be locked without it
+ *
+ * @since   23.5.0
+ * @version 23.5.0
+ *
+ * @return {void}
+ */
+window.digiquali.answerWizard.clearSignature = function() {
+  const $sheet = $(this).closest('.answer-wizard__verdict-sheet');
+  const canvas = $sheet.find('.answer-wizard__signature-canvas')[0];
+  if (canvas && canvas.signaturePad) {
+    canvas.signaturePad.clear();
+  }
+  $sheet.find('.answer-wizard__verdict-submit').prop('disabled', true);
+};
+
+/**
+ * Put the signature drawn on the verdict sheet into the form before it is sent
+ *
+ * The base64 padding is left out: the firewall of Dolibarr checks every posted value, and letters then "=" at the end
+ * of the image could read as an onxxx= attribute. The server puts it back.
+ *
+ * @since   23.5.0
+ * @version 23.5.0
+ *
+ * @return {void}
+ */
+window.digiquali.answerWizard.fillSignature = function() {
+  const $sheet = $(this).closest('.answer-wizard__verdict-sheet');
+  const canvas = $sheet.find('.answer-wizard__signature-canvas')[0];
+  if (canvas && canvas.signaturePad && !canvas.signaturePad.isEmpty()) {
+    $sheet.find('input[name="controller_signature"]').val(canvas.toDataURL().replace(/=+$/, ''));
+  }
 };
 
 /**

@@ -64,6 +64,9 @@ require_once DOL_DOCUMENT_ROOT . '/core/actions_fetchobject.inc.php'; // Must be
 
 $upload_dir = $conf->digiquali->multidir_output[$conf->entity ?? 1];
 
+// Zip of the export to download, started once the page is sent (url and name)
+$exportDownload = [];
+
 // Security check - Protection if external user
 $permissionToRead = $user->hasRight('digiquali', 'sheet', 'read');
 $permissionToAdd  = $user->hasRight('digiquali', 'sheet', 'write');
@@ -205,15 +208,11 @@ if (empty($resHook)) {
             $zip->addFile($fullName, basename($fullName));
             $zip->close();
 
-            $filepath = DOL_URL_ROOT . '/document.php?modulepart=digiquali&file=' . urlencode('temp/' . $fileName . '.zip');
-            ?>
-            <script>
-                const alink = document.createElement('a');
-                alink.setAttribute('href', <?php echo json_encode($filepath); ?>);
-                alink.setAttribute('download', <?php echo json_encode($fileName . '.zip'); ?>);
-                alink.click();
-            </script>
-            <?php
+            // Printed here, the download script would leave before the headers of the page
+            $exportDownload = [
+                'url'  => DOL_URL_ROOT . '/document.php?modulepart=digiquali&file=' . urlencode('temp/' . $fileName . '.zip'),
+                'name' => $fileName . '.zip',
+            ];
             setEventMessages($langs->transnoentities('ExportWellDone'), []);
         } else {
             setEventMessages($langs->transnoentities('ExportFailed'), [], 'errors');
@@ -229,6 +228,16 @@ $title   = $langs->trans('Export', 'DigiQuali');
 $helpUrl = 'FR:Module_DigiQuali';
 
 saturne_header(0,'', $title, $helpUrl);
+
+if (!empty($exportDownload)) {
+    print '<script>';
+    print 'const alink = document.createElement(\'a\');';
+    print 'alink.setAttribute(\'href\', ' . json_encode($exportDownload['url']) . ');';
+    print 'alink.setAttribute(\'download\', ' . json_encode($exportDownload['name']) . ');';
+    print 'alink.click();';
+    print '</script>';
+}
+
 if ($object->displayTree()) {
     print $object->getQuestionAndGroupsTree();
 }

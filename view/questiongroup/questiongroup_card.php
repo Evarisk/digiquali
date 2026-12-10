@@ -95,9 +95,9 @@ if (empty($action) && empty($id) && empty($ref)) $action = 'view';
 // Load object
 include DOL_DOCUMENT_ROOT.'/core/actions_fetchobject.inc.php'; // Must be include, not include_once.
 
-$permissiontoread   = $user->rights->digiquali->questiongroup->read;
-$permissiontoadd    = $user->rights->digiquali->questiongroup->write; // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
-$permissiontodelete = $user->rights->digiquali->questiongroup->delete || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
+$permissiontoread   = $user->hasRight('digiquali', 'questiongroup', 'read');
+$permissiontoadd    = $user->hasRight('digiquali', 'questiongroup', 'write'); // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
+$permissiontodelete = $user->hasRight('digiquali', 'questiongroup', 'delete') || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
 
 // Security check - Protection if external user
 saturne_check_access($permissiontoread, $object);
@@ -126,24 +126,30 @@ if (empty($reshook)) {
 		$backtopage .= '#answerList';
 	}
 
-    if ($action == 'add_question') {
+    if ($action == 'add_question' && $permissiontoadd) {
         $questionIds = GETPOST('questionId', 'array');
         if (is_array($questionIds) && !empty($questionIds)) {
             foreach ($questionIds as $questionId) {
-                $object->addQuestion($questionId);
+                if ((int) $questionId > 0) {
+                    $object->addQuestion((int) $questionId);
+                }
             }
         }
 
         header('Location: ' . $_SERVER['PHP_SELF'] . '?id=' . $object->id  . ($sheetId ? '&sheet_id=' . $sheetId : ''));
+        exit;
     }
 
 	if ($action == 'moveLine' && $permissiontoadd) {
 		$idsArray = json_decode(file_get_contents('php://input'), true);
-		if (is_array($idsArray['order']) && !empty($idsArray['order'])) {
-			$ids = array_values($idsArray['order']);
-			$reIndexedIds = array_combine(range(1, count($ids)), array_values($ids));
+		if (is_array($idsArray) && !empty($idsArray['order']) && is_array($idsArray['order'])) {
+			$ids          = array_map('intval', array_values($idsArray['order']));
+			$reIndexedIds = array_combine(range(1, count($ids)), $ids);
+			$object->updateQuestionsPositions($reIndexedIds);
+
+			// #2932: the new order is what the controls and their documents show, the group keeps a trace of it
+			$object->call_trigger('QUESTIONGROUP_SORTQUESTIONS', $user);
 		}
-		$object->updateQuestionsPositions($reIndexedIds);
 	}
 
     if ($action == 'removeQuestion' && $permissiontoadd) {
@@ -453,7 +459,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 print '</td>';
 
                 print '<td class="center">';
-                if ($object->status < Question::STATUS_LOCKED) {
+                if ($object->status < Question::STATUS_LOCKED && $permissiontoadd) {
                     print '<td class="move-line ui-sortable-handle">';
                     print '</td>';
                     print '<td class="center">';
@@ -469,7 +475,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             }
     }
 
-    if ($object->status < QuestionGroup::STATUS_LOCKED) {
+    if ($object->status < QuestionGroup::STATUS_LOCKED && $permissiontoadd) {
         print '<form method="POST" action="' . $_SERVER["PHP_SELF"] . '">';
         print '<input type="hidden" name="token" value="' . newToken() . '">';
         print '<input type="hidden" name="action" value="add_question">';
@@ -500,8 +506,26 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
         print '</td>';
         print '</tr>';
 
+        // Create a new question straight into this group, then come back to this card
+        if ($user->hasRight('digiquali', 'question', 'write')) {
+            $groupCardUrl       = dol_buildpath('/digiquali/view/questiongroup/questiongroup_card.php', 1) . '?id=' . $object->id . ($sheetId > 0 ? '&sheet_id=' . $sheetId : '');
+            $createQuestionHref = dol_buildpath('/digiquali/view/question/question_card.php', 1) . '?action=create&question_group_id=' . $object->id . ($sheetId > 0 ? '&sheet_id=' . $sheetId : '') . '&backtopage=' . urlencode($groupCardUrl);
+            print '<tr>';
+            print '<td colspan="5">';
+            print '<div class="addChoice">';
+            print '<a id="createNewQuestion" class="butAction" href="' . $createQuestionHref . '" aria-label="' . dol_escape_htmltag($langs->trans('CreateNewQuestion')) . '">';
+            print ' <strong>' . $langs->trans('CreateNewQuestion') . '</strong><span class="button-add animated fas fa-plus-circle"></span>';
+            print '</a>';
+            print '</div>';
+            print '</td>';
+            print '</tr>';
+        }
+
         print '</table>';
         print '</form>';
+        print '</div>';
+    } else {
+        print '</table>';
         print '</div>';
     }
 	print dol_get_fiche_end();
