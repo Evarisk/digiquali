@@ -137,6 +137,7 @@ Description : depuis la page publique de suivi d'un objet, un appui sur OK ou KO
 ### Questionnaires
 
 * Liste des questionnaires : un questionnaire que personne n'a encore rempli affiche le verdict gris N/A, et non plus KO.
+* Page publique de réponse rechargée ou rouverte : les réponses aux questions à choix déjà enregistrées ne sont plus effacées quand on termine le questionnaire.
 
 ### Processus
 
@@ -162,6 +163,7 @@ Description : depuis la page publique de suivi d'un objet, un appui sur OK ou KO
 
 ## Comparaison des versions [23.5.0](https://github.com/Evarisk/digiquali/compare/23.5.0...23.6.0) et 23.6.0
 
+* [#2941] [PublicAnswer] fix: le champ caché d'une question à choix porte la réponse enregistrée, plus 0 [`5de63c25`](https://github.com/Evarisk/digiquali/commit/5de63c25)
 * [#2939] [Control] feat: registration certificate column in the control list, searchable and sortable by plate [`9403aab1`](https://github.com/Evarisk/digiquali/commit/9403aab1)
 * [#2937] [Sheet] fix: the export download script is printed after the page header; the global export links the zip it wrote [`fae82d17`](https://github.com/Evarisk/digiquali/commit/fae82d17)
 * [#2931] [Control] fix: the nature of a control comes from its sheet and can no longer be changed on the control [`7bae4021`](https://github.com/Evarisk/digiquali/commit/7bae4021)
