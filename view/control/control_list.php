@@ -131,6 +131,7 @@ $object->fields['linked_object'] = [
     'position'   => 21,
     'visible'    => 2,
     'noedit'     => 1,
+    'searchall'  => 1,
     'csslist'    => 'minwidth200 maxwidth300',
     'otheralias' => 'sortempty_linked_object,sortvalue_'
 ];
@@ -147,6 +148,7 @@ if (isModEnabled('dolicar') && $user->hasRight('dolicar', 'registrationcertifica
         'position'   => 22,
         'visible'    => -2,
         'noedit'     => 1,
+        'searchall'  => 1,
         'csslist'    => 'minwidth100 maxwidth200',
         'helplist'   => 'VehicleRegistrationCertificateHelp',
         'otheralias' => 'sortempty_registration_certificate,sortvalue_'
