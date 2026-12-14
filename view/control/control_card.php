@@ -941,7 +941,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             // Validate
             $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i><span class="hideonsmartphone"> ' . $langs->trans('Validate') . '</span>';
             if ($object->status == $object::STATUS_DRAFT && empty($cantValidateControl) && !$equipmentOutdated) {
-                print '<span class="validateButton butAction" id="actionButtonValidate">' . $displayButton . '</span>';
+                print saturne_get_action_button('actionButtonValidate', $displayButton, 'validate', $_SERVER['PHP_SELF'] . '?id=' . $object->id, 'validateButton butAction');
             } else if ($cantValidateControl > 0) {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('QuestionMustBeAnswered', $cantValidateControl)) . '">' . $displayButton . '</span>';
             } else if ($equipmentOutdated) {
@@ -953,7 +953,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             // ReOpen
             $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i><span class="hideonsmartphone"> ' . $langs->trans('ReOpenDoli') . '</span>';
             if ($object->status == Control::STATUS_VALIDATED) {
-                print '<span class="butAction" id="actionButtonInProgress">' . $displayButton . '</span>';
+                print saturne_get_action_button('actionButtonInProgress', $displayButton, 'draft', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
             } elseif ($object->status > Control::STATUS_VALIDATED) {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('ObjectMustBeValidated', ucfirst($langs->transnoentities('The' . ucfirst($object->element))))) . '">' . $displayButton . '</span>';
             }
@@ -962,7 +962,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             $displayButton = $onPhone ? '<i class="far fa-check-circle fa-2x"></i>' : '<i class="far fa-check-circle"></i><span class="hideonsmartphone"> ' . $langs->trans('SetOK/KO') . '</span>';
             if ($object->status == $object::STATUS_VALIDATED && $object->verdict == null && !$equipmentOutdated) {
                 if ($permissiontosetverdict) {
-                    print '<span class="butAction" id="actionButtonVerdict">' . $displayButton . '</span>';
+                    print saturne_get_action_button('actionButtonVerdict', $displayButton, 'setVerdict', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
                 }
             } elseif ($object->status == $object::STATUS_DRAFT) {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('ControlMustBeValidatedToSetVerdict')) . '">' . $displayButton . '</span>';
@@ -983,7 +983,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             // Lock
             $displayButton = $onPhone ? '<i class="fas fa-lock-open fa-2x"></i>' : '<i class="fas fa-lock-open"></i><span class="hideonsmartphone"> ' . $langs->trans('Lock') . '</span>';
             if (empty($lockBlockers)) {
-                print '<span class="butAction" id="actionButtonLock">' . $displayButton . '</span>';
+                print saturne_get_action_button('actionButtonLock', $displayButton, 'lock', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
             } elseif ($object->status < $object::STATUS_LOCKED) {
                 // Name the steps left rather than a generic message: the user knows what to do next
                 $lockBlockersLabels = array_map([$langs, 'transnoentities'], $lockBlockers);
@@ -1027,7 +1027,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             } elseif ((int) $sheet->status === Sheet::STATUS_ARCHIVED) {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('CloneControlArchivedSheet', $sheet->ref)) . '">' . $displayButton . '</span>';
             } else {
-                print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+                print saturne_get_action_button('actionButtonClone', $displayButton, 'clone', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
             }
 
             // Delete (need delete permission, or if draft, just need create/modify permission)

@@ -798,7 +798,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 // Validate
                 $displayButton = $onPhone ? '<i class="fas fa-check fa-2x"></i>' : '<i class="fas fa-check"></i><span class="hideonsmartphone"> ' . $langs->trans('Validate') . '</span>';
                 if ($object->status == Survey::STATUS_DRAFT && empty($cantValidateSurvey)) {
-                    print '<span class="validateButton butAction" id="actionButtonValidate">' . $displayButton . '</span>';
+                    print saturne_get_action_button('actionButtonValidate', $displayButton, 'validate', $_SERVER['PHP_SELF'] . '?id=' . $object->id, 'validateButton butAction');
                 } elseif ($cantValidateSurvey > 0) {
                     print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('QuestionMustBeAnswered', $cantValidateSurvey)) . '">' . $displayButton . '</span>';
                 } elseif ($object->status < Survey::STATUS_DRAFT) {
@@ -808,7 +808,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
                 // ReOpen
                 $displayButton = $onPhone ? '<i class="fas fa-lock fa-2x"></i>' : '<i class="fas fa-lock"></i><span class="hideonsmartphone"> ' . $langs->trans('ReOpenDoli') . '</span>';
                 if ($object->status == Survey::STATUS_VALIDATED) {
-                    print '<span class="butAction" id="actionButtonInProgress">' . $displayButton . '</span>';
+                    print saturne_get_action_button('actionButtonInProgress', $displayButton, 'draft', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
                 } elseif ($object->status > Survey::STATUS_VALIDATED) {
                     print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('ObjectMustBeValidated', ucfirst($langs->transnoentities('The' . ucfirst($object->element))))) . '">' . $displayButton . '</span>';
                 }
@@ -827,7 +827,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             if ($isSession) {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('SurveySessionTemplateNoWorkflow')) . '">' . $displayButton . '</span>';
             } elseif ($object->status == Survey::STATUS_VALIDATED && $signatory->checkSignatoriesSignatures($object->id, $object->element)) {
-                print '<span class="butAction" id="actionButtonLock">' . $displayButton . '</span>';
+                print saturne_get_action_button('actionButtonLock', $displayButton, 'lock', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
             } else {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('AllSignatoriesMustHaveSigned', $langs->transnoentities('The' . ucfirst($object->element)))) . '">' . $displayButton . '</span>';
             }
@@ -858,7 +858,7 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
             // Clone: #2929 a clone is a creation, it needs the write right
             $displayButton = $onPhone ? '<i class="fas fa-clone fa-2x"></i>' : '<i class="fas fa-clone"></i><span class="hideonsmartphone"> ' . $langs->trans('ToClone') . '</span>';
             if ($permissiontoadd) {
-                print '<span class="butAction" id="actionButtonClone">' . $displayButton . '</span>';
+                print saturne_get_action_button('actionButtonClone', $displayButton, 'clone', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
             } else {
                 print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('NotEnoughPermissions')) . '">' . $displayButton . '</span>';
             }
