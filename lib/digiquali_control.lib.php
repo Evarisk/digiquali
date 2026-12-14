@@ -720,7 +720,10 @@ function get_task_infos(Task $task): array
     }
 
     $out['task']['time'] = 'N/A';
-    $task->getSummaryOfTimeSpent();
+    // The task modals of the card are prepared on an empty task: Dolibarr logs an error for a task without id (#2953)
+    if (!empty($task->id)) {
+        $task->getSummaryOfTimeSpent();
+    }
     if ($task->timespent_total_duration > 0 && $task->planned_workload > 0) {
         $out['task']['time'] = convertSecondToTime($task->timespent_total_duration) . ' / ' . convertSecondToTime($task->planned_workload);
     }
