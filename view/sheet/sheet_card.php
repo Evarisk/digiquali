@@ -1132,13 +1132,13 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 
 			// Lock
 			if ($object->status == $object::STATUS_VALIDATED) {
-				print '<span class="butAction" id="actionButtonLock"><i class="fas fa-lock-open"></i> ' . $langs->trans('Lock') . '</span>';
+				print saturne_get_action_button('actionButtonLock', '<i class="fas fa-lock-open"></i> ' . $langs->trans('Lock'), 'lock', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
 			} else {
 				print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('ObjectMustBeValidated', $langs->transnoentities('The' . ucfirst($object->element)))) . '"><i class="fas fa-lock-open"></i> ' . $langs->trans('Lock') . '</span>';
 			}
 
 			// Clone
-			print '<span class="butAction" id="actionButtonClone"><i class="fas fa-clone"></i> ' . $langs->trans('Clone') . '</span>';
+			print saturne_get_action_button('actionButtonClone', '<i class="fas fa-clone"></i> ' . $langs->trans('Clone'), 'clone', $_SERVER['PHP_SELF'] . '?id=' . $object->id);
 
             // Archive
             if ($object->status == $object::STATUS_LOCKED) {
