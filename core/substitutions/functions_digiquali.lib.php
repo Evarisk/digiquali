@@ -37,5 +37,12 @@ function digiquali_completesubstitutionarray(array &$substitutionarray, Translat
         return;
     }
 
-    $substitutionarray['__OBJECT_ELEMENT_REF__'] = $outputLangs->transnoentities('The' . ucfirst($object->element)) . ' ' . $object->ref;
+    // Label of the object type when it has one ("le contrôle"), else the ref alone (invoice, order...: no "TheFacture")
+    $elementLabelKey = 'The' . ucfirst($object->element);
+    $elementLabel    = $outputLangs->transnoentities($elementLabelKey);
+    if ($elementLabel == $elementLabelKey) {
+        $elementLabel = '';
+    }
+
+    $substitutionarray['__OBJECT_ELEMENT_REF__'] = trim($elementLabel . ' ' . $object->ref);
 }
