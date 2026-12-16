@@ -1056,7 +1056,9 @@ class ActionsDigiquali
     {
         global $conf;
 
-        if (preg_match('/surveylist|controllist/', $parameters['context'])) {
+        // The banner of the element a tab is opened from asks the same hook for its neighbours (showrefnav): the filter of
+        // the list is about the controls, not about this element
+        if (empty($parameters['showrefnav']) && preg_match('/surveylist|controllist/', $parameters['context'])) {
             $sql = '';
 
             // Second list of the controls tab of a product : the controls of its lots/serials. The
