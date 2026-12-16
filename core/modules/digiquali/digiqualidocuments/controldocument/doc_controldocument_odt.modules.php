@@ -145,7 +145,7 @@ class doc_controldocument_odt extends SaturneDocumentModel
                     }
 
 
-                    if (is_array($questionIds) && !empty($questionIds)) {
+                    if (!empty($questionIds)) {
                         $controldet = new ControlLine($this->db);
                         $question   = new Question($this->db);
                         $answer     = new Answer($this->db);
