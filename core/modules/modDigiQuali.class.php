@@ -33,7 +33,7 @@ class modDigiQuali extends DolibarrModules
 	/**
 	 * @var int[] Minimum version of Saturne required by module, same format as need_dolibarr_version: checked by init() and by the Saturne index page
 	 */
-	public $need_saturne_version = [23, 17, 0];
+	public $need_saturne_version = [23, 18, 0];
 
 	/**
 	 * Constructor. Define names, constants, directories, boxes, permissions
