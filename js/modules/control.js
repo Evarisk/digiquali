@@ -190,6 +190,7 @@ window.digiquali.control.switchPublicControlView = function() {
 
   window.saturne.loader.display($(this));
 
+  // csrf-exempt: public page, public_control_history.php defines NOCSRFCHECK
   $.ajax({
     url: document.URL + '&route=' + route,
     type: 'POST',

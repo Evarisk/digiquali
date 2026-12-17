@@ -195,7 +195,7 @@ class RiskAssessment extends SaturneObject
     {
         global $langs;
 
-        $linkedElement = json_decode($this->element_linked, true);
+        $linkedElement = json_decode($this->element_linked ?? '', true);
 
         $ret  = parent::getTriggerDescription();
         $ret .= $langs->transnoentities('ElementLinked') . ' : ';
