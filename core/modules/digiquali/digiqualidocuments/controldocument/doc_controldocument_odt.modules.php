@@ -40,6 +40,7 @@ require_once __DIR__ . '/mod_controldocument_standard.php';
 require_once __DIR__ . '/../../../../../lib/digiquali_sheet.lib.php';
 
 require_once __DIR__ . '/../../../../../class/question.class.php';
+require_once __DIR__ . '/../../../../../class/questiongroup.class.php';
 require_once __DIR__ . '/../../../../../class/sheet.class.php';
 require_once __DIR__ . '/../../../../../class/answer.class.php';
 require_once __DIR__ . '/../../../../../lib/digiquali_answer.lib.php';
@@ -126,6 +127,7 @@ class doc_controldocument_odt extends SaturneDocumentModel
 
                     $sheet->fetch($object->fk_sheet);
                     $questionsAndGroups = $sheet->fetchQuestionsAndGroups();
+                    $questionIds        = [];
 
                     foreach($questionsAndGroups as $questionOrGroup) {
                         if ($questionOrGroup->element == 'questiongroup') {
@@ -143,7 +145,7 @@ class doc_controldocument_odt extends SaturneDocumentModel
                     }
 
 
-                    if (is_array($questionIds) && !empty($questionIds)) {
+                    if (!empty($questionIds)) {
                         $controldet = new ControlLine($this->db);
                         $question   = new Question($this->db);
                         $answer     = new Answer($this->db);
