@@ -1,24 +1,29 @@
-# [DigiQuali] [23.8.0] - Valider, réouvrir et verrouiller depuis DoliDroid - Fiche de contrôle sans erreur au journal
+# [DigiQuali] [23.9.0] - Document d'un contrôle généré depuis la page de signature
 
-Description : les boutons à confirmation des fiches fonctionnent de nouveau dans l'application DoliDroid, et l'ouverture d'une fiche de contrôle n'écrit plus d'erreur dans le journal.
-
-**Cette version demande Saturne 23.16.0 ou supérieur.**
+Description : le document d'un contrôle se génère de nouveau depuis la page publique de signature, et les flèches de l'onglet Contrôles d'un objet fonctionnent.
 
 ## Améliorations & corrections
 
-### Fiches dans DoliDroid
+### Signature et document du contrôle
 
-* **Valider, Réouvrir, OK/KO, Verrouiller et Cloner ouvrent leur confirmation** : dans l'application DoliDroid, ces boutons ne faisaient rien. Ils affichent maintenant la confirmation, comme sur un ordinateur. Cela concerne les fiches des contrôles, des questionnaires, des modèles, des questions et des groupes de questions. Un contrôle validé peut ainsi être réouvert depuis le téléphone pour compléter son plan d'action.
+* Depuis la page publique de signature, la génération du document d'un contrôle s'arrêtait sur une erreur quand le modèle avait des groupes de questions. Le document se génère maintenant, et un modèle sans question n'écrit plus d'avertissement dans le journal.
 
-### Contrôles
+### Onglet Contrôles d'un objet
 
-* **Plus d'erreur au journal à l'ouverture d'une fiche de contrôle** : chaque affichage écrivait « getSummaryOfTimeSpent called on a not loaded task » dans `dolibarr.log`. Le temps passé n'est plus lu que pour une tâche existante.
+* Dans l'onglet Contrôles d'un ticket, d'un projet ou d'un tiers, les flèches précédent / suivant du bandeau étaient sans effet. Elles mènent de nouveau à l'objet voisin.
+
+### Journal de PHP
+
+* Créer ou modifier une activité ou une évaluation sans élément lié n'écrit plus d'avertissement « json_decode » dans le journal (PHP 8.1 et suivants).
 
 ## Testez les nouveautés maintenant
 
-**Allez tester DigiQuali sur la démo : [https://demodoli.digirisk.com/](https://demodoli.digirisk.com/)**
+**Allez signer un contrôle depuis sa page publique sur la démo : [https://demodoli.digirisk.com/](https://demodoli.digirisk.com/)**
 
-## Comparaison des versions [23.7.0](https://github.com/Evarisk/digiquali/compare/23.7.0...23.8.0) et 23.8.0
+## Comparaison des versions [23.8.0](https://github.com/Evarisk/digiquali/compare/23.8.0...23.9.0) et 23.9.0
 
-* [#2953] [Control] fix: plus d'erreur « getSummaryOfTimeSpent called on a not loaded task » à l'affichage [`095d87de`](https://github.com/Evarisk/digiquali/commit/095d87de)
-* [#2952] [Card] fix: DoliDroid, Valider, Réouvrir, OK/KO, Verrouiller et Cloner ouvrent leur confirmation [`5396590c`](https://github.com/Evarisk/digiquali/commit/5396590c)
+* [#2959] [Classes] fix: json_decode() ne reçoit plus null quand un objet n'a pas d'élément lié [`80e46196`](https://github.com/Evarisk/digiquali/commit/80e46196)
+* [#2966] [Contrôle] fix: flèches précédent / suivant de l'onglet Contrôles d'un objet [`c666badd`](https://github.com/Evarisk/digiquali/commit/c666badd)
+* [#2964] [CI] add: contrôle du jeton CSRF dans l'intégration continue [`14afdf6a`](https://github.com/Evarisk/digiquali/commit/14afdf6a)
+* [#2962] [ControlDocument] fix: test is_array() devenu inutile sur la liste des questions [`9f66103b`](https://github.com/Evarisk/digiquali/commit/9f66103b)
+* [#2962] [ControlDocument] fix: charger la classe QuestionGroup dans le modèle ODT du contrôle [`6cdc68e7`](https://github.com/Evarisk/digiquali/commit/6cdc68e7)
