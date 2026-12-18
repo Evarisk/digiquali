@@ -205,17 +205,19 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
         $averageScore  = $averageScores['score'];
         $averageTarget = $averageScores['target_score'];
 
-        print '<tr id="activity_average_scores"><td class="titlefield">' . $form->textwithpicto($langs->trans('ActivitiesAverageScore'), $langs->trans('ActivitiesAverageScoreHelp')) . '</td><td>';
+        // Both scores on one line, so the target does not drop under the actual score when the column is narrow
+        print '<tr id="activity_average_scores"><td class="titlefield">' . $form->textwithpicto($langs->trans('ActivitiesAverageScore'), $langs->trans('ActivitiesAverageScoreHelp')) . '</td><td class="nowraponall">';
         print '<span class="marginrightonly">' . $langs->trans('ActualScore') . '</span>';
+        // price() writes the averages, already rounded to 2 decimals, with the decimal separator of the language
         if ($averageScore !== null) {
             // Green when the average reaches the average target, or when there is no target to reach
-            print '<span class="badge badge-status' . ($averageTarget === null || $averageScore >= $averageTarget ? '4' : '8') . '">' . price2num($averageScore, 2) . ' %</span>';
+            print '<span class="badge badge-status' . ($averageTarget === null || $averageScore >= $averageTarget ? '4' : '8') . '">' . price($averageScore, 0, $langs, 1, 0) . ' %</span>';
         } else {
             print '<span class="opacitymedium">' . $langs->trans('NotKnown') . '</span>';
         }
         print '<span class="marginleftonly marginrightonly">' . $langs->trans('TargetScore') . '</span>';
         if ($averageTarget !== null) {
-            print '<span class="badge badge-status1">' . price2num($averageTarget, 2) . ' %</span>';
+            print '<span class="badge badge-status1">' . price($averageTarget, 0, $langs, 1, 0) . ' %</span>';
         } else {
             print '<span class="opacitymedium">' . $langs->trans('NotKnown') . '</span>';
         }
