@@ -100,18 +100,13 @@ window.digiquali.activity.preventLineBreak = function(e) {
 };
 
 /**
- * Toggles a configuration setting based on a button state and updates the UI dynamically
+ * Save the edited field of an activity when it loses the focus, then refresh the average scores
+ * of the process card with the ones the page answers
  *
- * This function is used to send an AJAX request to toggle a specific setting and dynamically
- * update the relevant UI elements based on the response
+ * @since   21.2.0
+ * @version 21.2.0
  *
- * @memberof Saturne_Utils
- *
- * @since   1.8.0
- * @version 1.8.0
- *
- * @param {string} action  - The action name to send in the AJAX request
- * @param {string} dataKey - The key name for the data payload
+ * @return {void}
  */
 window.digiquali.activity.updateContentEditable = function() {
   const querySeparator  = window.saturne.toolbox.getQuerySeparator(document.URL);
