@@ -333,6 +333,15 @@
           display: flex;
           align-items: center;
           white-space: nowrap;
+
+          // On a phone the answers sit under the question, across its whole width: a choice longer than that wraps
+          // inside its pill instead of widening the page, centred to keep its lines off the rounded ends. Wider screens
+          // keep them on one line, beside the question
+          @media (max-width: $media__small) {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            text-align: center;
+          }
           &.active {
             color: #fff !important;
           }
