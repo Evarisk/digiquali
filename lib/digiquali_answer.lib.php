@@ -718,7 +718,7 @@ function digiquali_answer_media_dir_is_allowed(CommonObject $object, string $act
             }
 
             // Photos of the control itself
-            if (!$isPublic && $object->element == 'control') {
+            if (!$isPublic && $object instanceof Control) {
                 require_once __DIR__ . '/digiquali_control.lib.php';
                 if ($subDir === digiquali_control_photo_sub_dir($object)) {
                     return true;
