@@ -22,12 +22,22 @@
  *
  * The block posts on document.URL with action=uploadPhoto|linkPhoto|uploadFile|deletePhoto|deleteFile, and
  * add_audio|delete_audio for the voice messages, and replays the HTML of the response, so every page hosting the
- * block must handle these actions and must NOT redirect. Shared by the control card and the PWA answer screen.
+ * block must handle these actions and must NOT redirect. Shared by the control and survey cards, the PWA answer
+ * screen and the public answer page.
  *
  * The following vars must be defined:
  * Global     : $conf, $db, $langs, $user
  * Parameters : $action
+ * Objects    : $object (Control or Survey the page shows)
  */
+
+require_once __DIR__ . '/../../../lib/digiquali_answer.lib.php';
+
+// The folder is posted by the block: only the ones the page shows for its object are worked on
+if (!digiquali_answer_media_dir_is_allowed($object, $action, defined('NOLOGIN'))) {
+    return;
+}
+
 // Photos sent or taken from the media library, and voice messages recorded or removed: the actions of Saturne shared
 // by every media block, so a photo gets the same thumbs, the same checks and joins the media library of DigiQuali as
 // everywhere else, and a voice message is stored under its real format
