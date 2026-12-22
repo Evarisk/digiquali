@@ -690,30 +690,56 @@ function show_answer_from_question(Question $question, CommonObject $object, str
 /**
  * Check that a media block action targets one of the answered object's own directories
  *
- * The public answer page has no authenticated user: the track ID is its only credential, so the
- * directory posted by js/modules/mediaBlock.js must be confined to the answered object. Without
- * this, anyone holding a track ID could write into or delete from any directory of the module.
+ * The directory is posted by js/modules/mediaBlock.js: only the ones the pages show for their object
+ * are worked on. The public answer page has no authenticated user, it only reaches the photos and the
+ * documents of the answers: neither the media library nor the medias of the control itself.
  *
- * @param  CommonObject $object Answered object (control or survey)
- * @param  string       $action Action posted by the media block
- * @return bool                 True when the posted target belongs to $object
+ * @param  CommonObject $object   Answered object (control or survey)
+ * @param  string       $action   Action posted by the media block
+ * @param  bool         $isPublic True on a page without authenticated user
+ * @return bool                   True when the posted target belongs to $object
  */
-function digiquali_answer_media_dir_is_allowed(CommonObject $object, string $action): bool
+function digiquali_answer_media_dir_is_allowed(CommonObject $object, string $action, bool $isPublic = true): bool
 {
     global $db;
 
-    $subDir = GETPOST('sub_dir', 'alpha');
-    if (dol_strtolower(GETPOST('module_name', 'alpha')) != 'digiquali' || strpos($subDir, '..') !== false) {
+    // Read with the filter the Saturne media block actions use
+    $subDir = GETPOST('sub_dir', 'alphanohtml');
+    if ($object->id <= 0 || dol_strtolower(GETPOST('module_name', 'alpha')) != 'digiquali' || strpos($subDir, '..') !== false) {
         return false;
     }
 
     switch ($action) {
         case 'uploadPhoto':
+        case 'linkPhoto':
         case 'deletePhoto':
-            // Answer photos are stored in <element>/<object ref>/answer_photo/<question ref>
-            $photoDir    = $object->element . '/' . dol_sanitizeFileName($object->ref) . '/answer_photo/';
-            $questionRef = strpos($subDir, $photoDir) === 0 ? substr($subDir, dol_strlen($photoDir)) : '';
-            return dol_strlen($questionRef) > 0 && strpos($questionRef, '/') === false;
+            if ($isPublic && $action == 'linkPhoto') {
+                return false;
+            }
+
+            // Photos of the control itself
+            if (!$isPublic && $object instanceof Control) {
+                require_once __DIR__ . '/digiquali_control.lib.php';
+                if ($subDir === digiquali_control_photo_sub_dir($object)) {
+                    return true;
+                }
+            }
+
+            // Answer photos are stored in <element>/<object ref>/answer_photo/<question ref>, see
+            // digiquali_get_answer_photo_sub_dir()
+            foreach (array_unique([(string) $object->ref, dol_sanitizeFileName($object->ref)]) as $objectRef) {
+                $photoDir    = $object->element . '/' . $objectRef . '/answer_photo/';
+                $questionRef = strpos($subDir, $photoDir) === 0 ? substr($subDir, dol_strlen($photoDir)) : '';
+                if (dol_strlen($questionRef) > 0 && $questionRef !== '.' && strpbrk($questionRef, '/\\') === false) {
+                    return true;
+                }
+            }
+            return false;
+
+        case 'add_audio':
+        case 'delete_audio':
+            // Voice messages of the control, stored beside its documents
+            return !$isPublic && $object->element == 'control' && $subDir === 'control/' . dol_sanitizeFileName($object->ref);
 
         case 'uploadFile':
             // The upload resolves its directory from the answer line it creates, not from sub_dir
@@ -722,11 +748,12 @@ function digiquali_answer_media_dir_is_allowed(CommonObject $object, string $act
         case 'deleteFile':
             // Attached documents are stored in controldet/<answer line ref>
             $lineRef = strpos($subDir, 'controldet/') === 0 ? substr($subDir, dol_strlen('controldet/')) : '';
-            if ($object->element != 'control' || dol_strlen($lineRef) == 0 || strpos($lineRef, '/') !== false) {
+            if ($object->element != 'control' || dol_strlen($lineRef) == 0 || strpbrk($lineRef, '/\\') !== false) {
                 return false;
             }
-            $objectLine = new ControlLine($db);
-            return $objectLine->fetch(0, $lineRef) > 0 && $objectLine->fk_control == $object->id;
+            $objectLine  = new ControlLine($db);
+            $objectLines = $objectLine->fetchAll('', '', 1, 0, ['customsql' => 't.fk_control = ' . ((int) $object->id) . " AND t.ref = '" . $db->escape($lineRef) . "'"]);
+            return is_array($objectLines) && !empty($objectLines);
     }
 
     return false;

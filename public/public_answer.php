@@ -249,10 +249,11 @@ if (empty($resHook)) {
     // Set user for action update and insert for prevent error on public interface
     $user->id = 1;
 
-    // Actions uploadPhoto, uploadFile, deletePhoto, deleteFile posted by the Saturne media block.
-    // It replays the HTML of the response to refresh itself, so this must not redirect
+    // Actions uploadPhoto, uploadFile, deletePhoto, deleteFile posted by the Saturne media block, confined to the
+    // folders of the object by the template. It replays the HTML of the response to refresh itself, so this must
+    // not redirect
     if (in_array($action, ['uploadPhoto', 'uploadFile', 'deletePhoto', 'deleteFile'])) {
-        if ($object->id > 0 && $object->status == $object::STATUS_DRAFT && digiquali_answer_media_dir_is_allowed($object, $action)) {
+        if ($object->id > 0 && $object->status == $object::STATUS_DRAFT) {
             require_once __DIR__ . '/../core/tpl/actions/digiquali_media_block_actions.tpl.php';
         }
     }
