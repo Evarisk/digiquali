@@ -360,7 +360,8 @@ class pdf_controldocument extends SaturneDocumentModel
                 if ($info && $info[0] > 0 && $info[1] > 0) {
                     $logoBlockW = min(40, ($info[0] / $info[1]) * $badgeSz);
                 }
-                $pdf->Image($logoPath, $x, $y, 0, $badgeSz);
+                // The logo is fitted into the room kept for it beside the title: drawn at full height, a wide one ran under the title
+                $pdf->Image($logoPath, $x, $y, $logoBlockW, $badgeSz, '', '', '', false, 300, '', false, false, 0, 'LM');
                 $logoDisplayed = true;
             }
         }
@@ -1326,10 +1327,13 @@ class pdf_controldocument extends SaturneDocumentModel
 
         $this->drawSectionTitle($pdf, $outputLangs->convToOutputCharset($outputLangs->transnoentities($title)));
 
-        $wName = 55;
-        $wPre  = 55;
-        $wDate = 35;
-        $wSign = 45;
+        // The columns share the usable width of the page, as the header band does: fixed in millimetres, they only
+        // filled an A4 page with the default margins
+        $columnRatio = $usableW / 190;
+        $wName       = 55 * $columnRatio;
+        $wPre        = 55 * $columnRatio;
+        $wDate       = 35 * $columnRatio;
+        $wSign       = 45 * $columnRatio;
 
         // Header
         $headerData = [
