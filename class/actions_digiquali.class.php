@@ -1249,7 +1249,9 @@ class ActionsDigiquali
             if (!empty($parameters['head'])) {
                 foreach ($parameters['head'] as $headKey => $headTab) {
                     if (is_array($headTab) && count($headTab) > 0) {
-                        if (isset($headTab[2]) && $headTab[2] === 'control' && is_string($headTab[1]) && strpos($headTab[1], $langs->trans('Controls')) !== false && strpos($headTab[1], 'badge') === false) {
+                        // The tab is recognised by its address: its label was stored in the language of the user who enabled the
+                        // module, and another module may translate the same key its own way
+                        if (isset($headTab[2]) && $headTab[2] === 'control' && is_string($headTab[0]) && strpos($headTab[0], '/digiquali/view/control/control_list.php') !== false && is_string($headTab[1]) && strpos($headTab[1], 'badge') === false) {
                             $object->fetchObjectLinked($object->id, $object->element, null, 'digiquali_control', 'OR', 1, 'sourcetype', 0);
                             if (isset($object->linkedObjectsIds['digiquali_control']) && !empty($object->linkedObjectsIds['digiquali_control'])) {
                                 $NbControls = count($object->linkedObjectsIds['digiquali_control']);
