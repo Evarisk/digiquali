@@ -62,8 +62,7 @@ $hookmanager->initHooks([$object->element . 'card', $object->module . 'view', 'g
 require_once DOL_DOCUMENT_ROOT . '/core/actions_fetchobject.inc.php';
 
 // Permissions
-//$permissiontoread = $user->hasRight($object->module, $object->element, 'read');
-$permissiontoread = 1;
+$permissiontoread = $user->hasRight($object->module, $object->element, 'read');
 
 // Security check
 saturne_check_access($permissiontoread, $object);

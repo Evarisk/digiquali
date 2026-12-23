@@ -852,7 +852,7 @@ class modDigiQuali extends DolibarrModules
             'langs'    => 'digiquali@digiquali',
             'position' => 1000 + $r,
             'enabled'  => 'isModEnabled("digiquali")',
-            'perms'    => 1, //'$user->hasRight("digiquali", "digiqualistandard", "read")',
+            'perms'    => '$user->hasRight("digiquali", "digiqualistandard", "read")',
             'target'   => '',
             'user'     => 0
         ];
@@ -1118,6 +1118,10 @@ class modDigiQuali extends DolibarrModules
 
 		$result = $this->_init($sql, $options);
 
+        if ($result > 0) {
+            $this->migrateProcessRights();
+        }
+
         // Replayed on a fresh descriptor, so that the constants written above are taken into account.
         digiquali_sync_linked_objects();
 
@@ -1223,4 +1227,64 @@ class modDigiQuali extends DolibarrModules
 
 		 return $result;
 	}
+
+    /**
+     * Give the rights on the processes to the users and groups who consult DigiQuali, once per entity
+     *
+     * The menu and the pages of the processes follow these rights: the holders of digiquali/lire receive the reading of the
+     * standards, and the reading and the edition of the processes, of their activities and of their risk assessments. Deleting
+     * is not given, the administrator grants it to the users of their choice
+     *
+     * @return int 1 if OK, 0 if already done, -1 if KO: tried again at the next activation
+     */
+    private function migrateProcessRights(): int
+    {
+        global $conf;
+
+        if (getDolGlobalInt('DIGIQUALI_PROCESS_RIGHTS_BACKWARD_COMPATIBILITY')) {
+            return 0;
+        }
+
+        $rightIds = [];
+        foreach ($this->rights as $right) {
+            $rightIds[$right[4] . '/' . ($right[5] ?? '')] = (int) $right[0];
+        }
+
+        $entity    = (int) $conf->entity;
+        $heldRight = $rightIds['lire/1'];
+        $newRights = [
+            'digiqualistandard/read',
+            'digiqualielement/read', 'digiqualielement/write',
+            'activity/read', 'activity/write',
+            'riskassessment/read', 'riskassessment/write'
+        ];
+
+        $this->db->begin();
+        foreach (['user_rights' => 'fk_user', 'usergroup_rights' => 'fk_usergroup'] as $table => $owner) {
+            foreach ($newRights as $newRight) {
+                $newRightId = $rightIds[$newRight];
+
+                $sql  = 'INSERT INTO ' . MAIN_DB_PREFIX . $table . ' (entity, ' . $owner . ', fk_id)';
+                $sql .= ' SELECT r.entity, r.' . $owner . ', ' . $newRightId . ' FROM ' . MAIN_DB_PREFIX . $table . ' AS r';
+                $sql .= ' WHERE r.entity = ' . $entity . ' AND r.fk_id = ' . $heldRight;
+                $sql .= ' AND NOT EXISTS (SELECT 1 FROM ' . MAIN_DB_PREFIX . $table . ' AS g';
+                $sql .= ' WHERE g.entity = r.entity AND g.' . $owner . ' = r.' . $owner . ' AND g.fk_id = ' . $newRightId . ')';
+
+                if (!$this->db->query($sql)) {
+                    dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+                    $this->db->rollback();
+                    return -1;
+                }
+            }
+        }
+
+        if (dolibarr_set_const($this->db, 'DIGIQUALI_PROCESS_RIGHTS_BACKWARD_COMPATIBILITY', 1, 'integer', 0, '', $entity) < 0) {
+            dol_syslog(__METHOD__ . ' ' . $this->db->lasterror(), LOG_ERR);
+            $this->db->rollback();
+            return -1;
+        }
+        $this->db->commit();
+
+        return 1;
+    }
 }

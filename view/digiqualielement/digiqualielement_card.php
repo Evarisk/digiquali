@@ -71,12 +71,9 @@ $hookmanager->initHooks([$object->element . 'card', $object->module . 'view', 'g
 require_once DOL_DOCUMENT_ROOT . '/core/actions_fetchobject.inc.php';
 
 // Permissions
-//$permissiontoread   = $user->hasRight($object->module, $object->element, 'read');
-//$permissiontoadd    = $user->hasRight($object->module, $object->element, 'write');
-//$permissiontodelete = $user->hasRight($object->module, $object->element, 'delete');
-$permissiontoread   = 1;
-$permissiontoadd    = 1;
-$permissiontodelete = 1;
+$permissiontoread   = $user->hasRight($object->module, $object->element, 'read');
+$permissiontoadd    = $user->hasRight($object->module, $object->element, 'write');
+$permissiontodelete = $user->hasRight($object->module, $object->element, 'delete');
 
 // Security check
 saturne_check_access($permissiontoread, $object);
@@ -199,6 +196,10 @@ if ($action == 'create') {
 
 // Part to edit record
 if (($id || $ref) && $action == 'edit') {
+    if (empty($permissiontoadd)) {
+        accessforbidden($langs->trans('NotEnoughPermissions'), 0);
+    }
+
     print load_fiche_titre($langs->trans('Modify' . dol_ucfirst($object->element_type)), '', $object->picto);
 
     print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';

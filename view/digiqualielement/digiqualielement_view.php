@@ -81,14 +81,13 @@ $hookmanager->initHooks([$object->element . 'card', $object->module . 'view', 'g
 require_once DOL_DOCUMENT_ROOT . '/core/actions_fetchobject.inc.php';
 
 // Permissions
-//$permissiontoread   = $user->hasRight($object->module, $object->element, 'read');
-//$permissiontoadd    = $user->hasRight($object->module, $object->element, 'write');
-//$permissiontodelete = $user->hasRight($object->module, $object->element, 'delete');
-$permissiontoread           = 1;
-$permissiontoadd            = 1;
-$permissionToAddActivity    = 1;
-$permissionToDeleteActivity = 1;
-$permissiontodelete         = 1;
+$permissiontoread               = $user->hasRight($object->module, $object->element, 'read');
+$permissiontoadd                = $user->hasRight($object->module, $object->element, 'write');
+$permissiontodelete             = $user->hasRight($object->module, $object->element, 'delete');
+$permissionToReadActivity       = $user->hasRight($activity->module, $activity->element, 'read');
+$permissionToAddActivity        = $user->hasRight($activity->module, $activity->element, 'write');
+$permissionToDeleteActivity     = $user->hasRight($activity->module, $activity->element, 'delete');
+$permissionToReadRiskAssessment = $user->hasRight($riskAssessment->module, $riskAssessment->element, 'read');
 
 // Security check
 saturne_check_access($permissiontoread, $object);
@@ -119,7 +118,6 @@ if (empty($reshook)) {
     // Actions cancel, add, update, update_extras, confirm_validate, confirm_delete, confirm_deleteline, confirm_clone, confirm_close, confirm_setdraft, confirm_reopen
     require_once DOL_DOCUMENT_ROOT . '/core/actions_addupdatedelete.inc.php';
 
-    require_once dol_buildpath('/saturne/core/tpl/actions/component_actions.tpl.php');
     require_once __DIR__ . '/../../core/tpl/actions/digiquali_activity_actions.tpl.php';
 }
 
@@ -194,7 +192,7 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
     require_once DOL_DOCUMENT_ROOT . '/core/tpl/extrafields_view.tpl.php';
 
     // Activities of the process, listed below : fetched here for the average of their scores
-    $activities = $activity->fetchAll('', '', 0, 0, ['customsql' => 't.fk_element = ' . $id]);
+    $activities = $permissionToReadActivity ? $activity->fetchAll('', '', 0, 0, ['customsql' => 't.fk_element = ' . $id]) : [];
     if (!is_array($activities)) {
         $activities = [];
     }
@@ -259,7 +257,9 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
         print '</div>';
     }
 
-    require_once dol_buildpath('/saturne/core/tpl/modal/modal_badge_component.tpl.php');
+    // The scripts of the page read the token here: the media library, which also holds one, is not shown to every user
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+
     require_once __DIR__ . '/../../core/tpl/modal/activity/modal_activity_add.tpl.php';
 
     require_once __DIR__ . '/../../core/tpl/modal/riskassessment/modal_riskassessment_add.tpl.php';
@@ -268,15 +268,18 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
 
     require_once __DIR__ . '/../../core/tpl/modal/riskassessment/task/modal_riskassessment_task_add.tpl.php';
 
-    $moreHtmlRight = <<<HTML
-    <div class="wpeo-button modal-open">
-        <input type="hidden" class="modal-options" data-modal-to-open="activity_create" data-from-id="{$id}" data-from-type="{$object->element}">
-        <i class="fas fa-plus button-icon"></i>
-    </div>
-    HTML;
+    $moreHtmlRight = '';
+    if ($permissionToAddActivity) {
+        $moreHtmlRight = <<<HTML
+        <div class="wpeo-button modal-open">
+            <input type="hidden" class="modal-options" data-modal-to-open="activity_create" data-from-id="{$id}" data-from-type="{$object->element}">
+            <i class="fas fa-plus button-icon"></i>
+        </div>
+        HTML;
+    }
 
     $moreTitle    = '';
-    $nbActivities = Activity::getNbActivities($object);
+    $nbActivities = $permissionToReadActivity ? Activity::getNbActivities($object) : 0;
     if ($nbActivities > 0) {
         $moreTitle .= '<span class="opacitymedium colorblack marginleftonly">(' . $nbActivities . ')</span>';
     }
@@ -288,7 +291,7 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
 
         print '<div class="activity-container" data-object-id="' . $activitySingle->id . '">';
         print '<div class="activity-container__header">';
-        print $activityInfos['ref'];
+        print $permissionToAddActivity ? $activityInfos['ref'] : str_replace(' contenteditable="true"', '', $activityInfos['ref']);
         print '</div>';
 
         print '<input type="hidden" id="success_message" value="' . $langs->transnoentities('Updated') . '">';
@@ -299,7 +302,7 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
             }
             // Score fields show a non-editable percentage sign, rendered via CSS ::after on .badge-percent
             $badgeClassName = (in_array($key, ['score', 'target_score'], true) && isset($activitySingle->{$key})) ? 'badge-percent' : '';
-            echo saturne_get_badge_component_html([
+            $badgeHtml = saturne_get_badge_component_html([
                 'id'        => 'badge_component_' . $key . '_' . $activitySingle->id,
                 'field'     => $key,
                 'className' => $badgeClassName,
@@ -325,10 +328,14 @@ if ((empty($action) || ($action != 'edit' && $action != 'create'))) {
 //                    ]
 //                ],
             ]);
+            // Saturne makes every badge editable: the ones of a user who only reads are not
+            print $permissionToAddActivity ? $badgeHtml : str_replace(' contenteditable="true"', '', $badgeHtml);
         }
 
         // Display the current evaluation line(s) of the activity; each line keeps its own re-evaluation history.
-        $riskAssessment->displayRiskAssessmentList($activityInfos);
+        if ($permissionToReadRiskAssessment) {
+            $riskAssessment->displayRiskAssessmentList($activityInfos);
+        }
 
         print '</div>';
         print '</div>';

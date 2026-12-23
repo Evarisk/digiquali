@@ -23,17 +23,22 @@
 
 /**
  * The following vars must be defined:
- * Globals    : $langs, $user
+ * Globals    : $db, $langs, $user
  * Parameters : $action
  * Objects    : $riskAssessmentTask
  */
 
-// Permission
-//$permissionToAddRiskAssessmentTask    = $user->hasRight($riskAssessmentTask->module, $riskAssessmentTask->element, 'read');
-//$permissionToDeleteRiskAssessmentTask = $user->hasRight($riskAssessmentTask->module, $riskAssessmentTask->element, 'write');
-$permissionToAddRiskAssessmentTask    = 1;
-$permissionToDeleteRiskAssessmentTask = 1;
+// Permission: a task of Dolibarr follows the rights on the projects, as the buttons of the list do
+$permissionToReadRiskAssessmentTask   = $user->hasRight('projet', 'lire') || $user->hasRight('projet', 'all', 'lire');
+$permissionToAddRiskAssessmentTask    = $user->hasRight('projet', 'creer') || $user->hasRight('projet', 'all', 'creer');
+$permissionToDeleteRiskAssessmentTask = $user->hasRight('projet', 'supprimer') || $user->hasRight('projet', 'all', 'supprimer');
 
+// The tasks of the risk assessments are the ones of the project chosen in the setup
+$fetchRiskAssessmentTask = static function (int $taskId) use ($riskAssessmentTask): bool {
+    $projectId = getDolGlobalInt('DIGIQUALI_MAPPING_PROJECT');
+
+    return $projectId > 0 && $taskId > 0 && $riskAssessmentTask->fetch($taskId) > 0 && (int) $riskAssessmentTask->fk_project === $projectId;
+};
 
 // Risk assessment action
 if ($action == 'create_riskassessment_task' && !empty($permissionToAddRiskAssessmentTask)) {
@@ -51,31 +56,33 @@ if ($action == 'create_riskassessment_task' && !empty($permissionToAddRiskAssess
     // @todo manage error
 }
 
-if ($action == 'fetch_riskassessment_task') {
+if ($action == 'fetch_riskassessment_task' && !empty($permissionToReadRiskAssessmentTask)) {
     $data = json_decode(file_get_contents('php://input'), true);
 
-    $riskAssessmentTask->fetch($data['from_id']);
+    if (!$fetchRiskAssessmentTask((int) ($data['from_id'] ?? 0))) {
+        $riskAssessmentTask = new Task($db);
+    }
     // @todo manage error
 }
 
 if ($action == 'update_riskassessment_task' && !empty($permissionToAddRiskAssessmentTask)) {
     $data = json_decode(file_get_contents('php://input'), true);
-    $riskAssessmentTask->fetch($data['object_id']);
+    if ($fetchRiskAssessmentTask((int) ($data['object_id'] ?? 0))) {
+        $riskAssessmentTask->comment              = $data['comment'];
+        $riskAssessmentTask->gravity_percentage   = $data['gravity_percentage'];
+        $riskAssessmentTask->frequency_percentage = $data['frequency_percentage'];
+        $riskAssessmentTask->control_percentage   = $data['control_percentage'];
 
-    $riskAssessmentTask->comment              = $data['comment'];
-    $riskAssessmentTask->gravity_percentage   = $data['gravity_percentage'];
-    $riskAssessmentTask->frequency_percentage = $data['frequency_percentage'];
-    $riskAssessmentTask->control_percentage   = $data['control_percentage'];
-
-    $riskAssessmentTask->update($user);
-    // @todo manage error
+        $riskAssessmentTask->update($user);
+        // @todo manage error
+    }
 }
 
 if ($action == 'delete_riskassessment_task' && !empty($permissionToDeleteRiskAssessmentTask)) {
     $data = json_decode(file_get_contents('php://input'), true);
 
-    $riskAssessmentTask->fetch($data['object_id']);
-
-    $riskAssessmentTask->delete($user);
-    // @todo manage error
+    if ($fetchRiskAssessmentTask((int) ($data['object_id'] ?? 0))) {
+        $riskAssessmentTask->delete($user);
+        // @todo manage error
+    }
 }

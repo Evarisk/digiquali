@@ -29,6 +29,8 @@
  */
 
 // Permission
+$permissionToAddRiskAssessment = $user->hasRight($riskAssessment->module, $riskAssessment->element, 'write');
+
 $permissionToAddTask  = $user->hasRight('projet', 'creer') || $user->hasRight('projet', 'all', 'creer');
 $permissionToReadTask = $user->hasRight('projet', 'lire') || $user->hasRight('projet', 'all', 'lire'); ?>
 
@@ -40,7 +42,8 @@ $permissionToReadTask = $user->hasRight('projet', 'lire') || $user->hasRight('pr
 
         <div class="riskassessment-list__actions">
             <?php $riskAssessmentId = $riskAssessmentInfos[$riskAssessment->element]['id'];
-            if ($riskAssessmentId > 0) : ?>
+            if ($riskAssessmentId > 0) :
+                if ($permissionToAddRiskAssessment) : ?>
                 <div class="wpeo-button button-square-40 button-rounded modal-open riskassessment-reevaluate" title="<?php echo dol_escape_htmltag($langs->trans('RiskAssessmentReevaluate')); ?>">
                     <input type="hidden" class="modal-options" data-modal-to-open="riskassessment_create" data-from-id="<?php echo $activityInfos['id']; ?>" data-from-type="<?php echo $activityInfos['element']; ?>" data-from-source-id="<?php echo $riskAssessmentId; ?>">
                     <i class="fas fa-plus"></i>
@@ -49,6 +52,7 @@ $permissionToReadTask = $user->hasRight('projet', 'lire') || $user->hasRight('pr
                     <input type="hidden" class="modal-options" data-modal-to-open="riskassessment_update" data-from-id="<?php echo $riskAssessmentId; ?>" data-from-module="<?php echo $riskAssessment->module; ?>">
                     <i class="fas fa-pen"></i>
                 </div>
+                <?php endif; ?>
                 <div class="wpeo-button button-square-40 button-rounded modal-open" title="<?php echo dol_escape_htmltag($langs->trans('RiskAssessmentHistory')); ?>">
                     <input type="hidden" class="modal-options" data-modal-to-open="riskassessment_list" data-from-id="<?php echo $riskAssessmentId; ?>" data-from-module="<?php echo $riskAssessment->module; ?>">
                     <i class="fas fa-history"></i>

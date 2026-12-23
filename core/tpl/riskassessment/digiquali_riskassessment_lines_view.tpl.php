@@ -31,10 +31,12 @@
 <div class="riskassessment-list gridw-2" id="riskassessment_list_container_<?php echo $activityInfos['id']; ?>">
     <div class="riskassessment-list__header">
         <span class="riskassessment-list__title"><?php echo $langs->trans('RiskAssessmentList'); ?></span>
+        <?php if ($user->hasRight($riskAssessment->module, $riskAssessment->element, 'write')) : ?>
         <div class="wpeo-button button-square-40 button-rounded modal-open riskassessment-new-line" title="<?php echo dol_escape_htmltag($langs->trans('RiskAssessmentNewLine')); ?>">
             <input type="hidden" class="modal-options" data-modal-to-open="riskassessment_create" data-from-id="<?php echo $activityInfos['id']; ?>" data-from-type="<?php echo $activityInfos['element']; ?>">
             <i class="fas fa-plus"></i>
         </div>
+        <?php endif; ?>
     </div>
     <?php if (empty($currentAssessments)) : ?>
         <div class="riskassessment-list__empty opacitymedium"><?php echo $langs->trans('NoRiskAssessment'); ?></div>

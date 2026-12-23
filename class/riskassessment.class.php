@@ -299,6 +299,26 @@ class RiskAssessment extends SaturneObject
     }
 
     /**
+     * Load a risk assessment of an activity listed on the page of a process, in an entity shared with the user
+     *
+     * @param  int $id        ID of the risk assessment
+     * @param  int $elementId ID of the process shown on the page, 0 for the whole company
+     * @return int            Return integer 0 < if KO, 0 if the page does not list its activity, > 0 if OK
+     */
+    public function fetchFromElement(int $id, int $elementId): int
+    {
+        if ($id <= 0) {
+            return 0;
+        }
+
+        $moreWhere  = ' AND t.entity IN (' . getEntity($this->element) . ')';
+        $moreWhere .= ' AND t.fk_activity IN (SELECT a.rowid FROM ' . MAIN_DB_PREFIX . 'digiquali_activity AS a';
+        $moreWhere .= ' WHERE a.fk_element = ' . $elementId . ' AND a.entity IN (' . getEntity('activity') . '))';
+
+        return $this->fetch($id, '', $moreWhere);
+    }
+
+    /**
      * Fetch the current risk assessment of each evaluation line of an activity.
      * A line groups a chain of re-evaluations; only its latest (validated) one is current.
      *

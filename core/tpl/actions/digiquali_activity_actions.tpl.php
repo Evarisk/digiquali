@@ -26,7 +26,7 @@
  * Global     : $langs, $user
  * Parameters : $action
  * Objects    : $activity, $object (process shown on the page)
- * Variables  : $permissionToAddActivity, $permissionToDeleteActivity
+ * Variables  : $permissionToReadActivity, $permissionToAddActivity, $permissionToDeleteActivity
  */
 
 // Activity action
@@ -40,7 +40,7 @@ if ($action == 'create_activity' && !empty($permissionToAddActivity)) {
     // @todo manage error
 }
 
-if ($action == 'fetch_activity') {
+if ($action == 'fetch_activity' && !empty($permissionToReadActivity)) {
     $data = json_decode(file_get_contents('php://input'), true);
     $activity->fetchFromElement((int) ($data['from_id'] ?? 0), (int) $object->id);
     // @todo manage error
