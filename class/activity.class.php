@@ -181,6 +181,33 @@ class Activity extends SaturneObject
     }
 
     /**
+     * Load an activity listed on the page of a process: same process, and an entity shared with the user
+     *
+     * @param  int $id        ID of the activity
+     * @param  int $elementId ID of the process shown on the page, 0 for the whole company
+     * @return int            Return integer 0 < if KO, 0 if the page does not list this activity, > 0 if OK
+     */
+    public function fetchFromElement(int $id, int $elementId): int
+    {
+        if ($id <= 0) {
+            return 0;
+        }
+
+        return $this->fetch($id, '', ' AND t.fk_element = ' . $elementId . ' AND t.entity IN (' . getEntity($this->element) . ')');
+    }
+
+    /**
+     * Tell if a field is edited from the list of activities: the label, and the fields shown as badges
+     *
+     * @param  string $field Name of the field
+     * @return bool          True if the list lets the user edit this field
+     */
+    public function isFieldEditableInList(string $field): bool
+    {
+        return $field === 'label' || ($this->fields[$field]['viewmode'] ?? '') === 'badge';
+    }
+
+    /**
      * Write information of trigger description
      *
      * @return string Description to display in actioncomm->note_private
