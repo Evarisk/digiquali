@@ -25,7 +25,7 @@
  * The following vars must be defined:
  * Global     : $langs, $user
  * Parameters : $action
- * Objects    : $activity
+ * Objects    : $activity, $object (process shown on the page)
  * Variables  : $permissionToAddActivity, $permissionToDeleteActivity
  */
 
@@ -34,7 +34,7 @@ if ($action == 'create_activity' && !empty($permissionToAddActivity)) {
     $data = json_decode(file_get_contents('php://input'), true);
 
     $activity->label      = $data['label'];
-    $activity->fk_element = $data['fk_object_id'];
+    $activity->fk_element = (int) $object->id;
 
     $activity->create($user);
     // @todo manage error
@@ -42,25 +42,39 @@ if ($action == 'create_activity' && !empty($permissionToAddActivity)) {
 
 if ($action == 'fetch_activity') {
     $data = json_decode(file_get_contents('php://input'), true);
-    $activity->fetch($data['from_id']);
+    $activity->fetchFromElement((int) ($data['from_id'] ?? 0), (int) $object->id);
     // @todo manage error
 }
 
 if ($action == 'update_activity' && !empty($permissionToAddActivity)) {
-    $data = json_decode(file_get_contents('php://input'), true);
-    $activity->fetch($data['object_id']);
-    $activity->{$data['field']} = $data['value'];
+    $data  = json_decode(file_get_contents('php://input'), true);
+    $field = (string) ($data['field'] ?? '');
+    if ($activity->isFieldEditableInList($field) && $activity->fetchFromElement((int) ($data['object_id'] ?? 0), (int) $object->id) > 0) {
+        $value = trim((string) ($data['value'] ?? ''));
 
-    $activity->update($user);
-    // @todo manage error
+        // A field left on its "not known" placeholder was not filled in
+        $isFilled = $value !== $langs->transnoentities('NotKnown');
+        if ($isFilled && $activity->fields[$field]['type'] === 'real') {
+            // Scores are typed with or without the percent sign, and with the decimal separator of the language
+            $value    = $value !== '' ? price2num(str_replace('%', '', $value)) : null;
+            $isFilled = $value === null || is_numeric($value);
+        }
+
+        if ($isFilled) {
+            $activity->$field = $value;
+
+            $activity->update($user);
+            // @todo manage error
+        }
+    }
 }
 
 if ($action == 'delete_activity' && !empty($permissionToDeleteActivity)) {
     $data = json_decode(file_get_contents('php://input'), true);
-    $activity->fetch($data['activity_id']);
-
-    $activity->delete($user);
-    // @todo manage error
+    if ($activity->fetchFromElement((int) ($data['activity_id'] ?? 0), (int) $object->id) > 0) {
+        $activity->delete($user);
+        // @todo manage error
+    }
 }
 
 require_once __DIR__ . '/digiquali_riskassessment_actions.tpl.php';
