@@ -93,6 +93,11 @@ $permissiontoread   = $user->hasRight('digiquali', 'sheet', 'read');
 $permissiontoadd    = $user->hasRight('digiquali', 'sheet', 'write'); // Used by the include of actions_addupdatedelete.inc.php and actions_lineupdown.inc.php
 $permissiontodelete = $user->hasRight('digiquali', 'sheet', 'delete') || ($permissiontoadd && isset($object->status) && $object->status == $object::STATUS_DRAFT);
 
+// Types offered in the forms: a type turned off in the Modules page is left out, the sheet that has it keeps it
+$sheetTypes = array_filter($object->fields['type']['arrayofkeyval'], function (string $type) use ($object): bool {
+    return digiquali_feature_enabled($type) || ($object->id > 0 && $object->type == $type);
+}, ARRAY_FILTER_USE_KEY);
+
 // Security check - Protection if external user
 saturne_check_access($permissiontoread, $object);
 
@@ -593,7 +598,7 @@ if ($action == 'create') {
 
     // Type -- Type
     print '<tr><td class="fieldrequired">' . $langs->trans('Type') . '</td><td>';
-    print $form::selectarray('type', $object->fields['type']['arrayofkeyval'], GETPOST('type'));
+    print $form::selectarray('type', $sheetTypes, GETPOST('type'));
     print '</td></tr>';
 
 	if (!empty($conf->categorie->enabled)) {
@@ -754,7 +759,7 @@ if (($id || $ref) && $action == 'edit') {
 
     // Type -- Type
     print '<tr><td class="fieldrequired">' . $langs->trans('Type') . '</td><td>';
-    print $form::selectarray('type', $object->fields['type']['arrayofkeyval'], $object->type);
+    print $form::selectarray('type', $sheetTypes, $object->type);
     print '</td></tr>';
 
 	// Tags-Categories
@@ -1116,10 +1121,11 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
 		}
 
 		if (empty($reshook) && $permissiontoadd) {
-			// Create object depending on sheet type
-			if ($object->status == $object::STATUS_LOCKED) {
+			// Create object depending on sheet type, unless this type is turned off in the Modules page
+			$canCreateObject = digiquali_feature_enabled($object->type);
+			if ($canCreateObject && $object->status == $object::STATUS_LOCKED) {
 				print '<a class="butAction" href="' . dol_buildpath('/digiquali/view/' . $object->type . '/' . $object->type . '_card.php', 1) . '?action=create&fk_sheet=' . $object->id . '"><i class="fas fa-plus-circle"></i> ' . $langs->trans('New' . ucfirst($object->type)) . '</a>';
-			} else {
+			} elseif ($canCreateObject) {
 				print '<span class="butActionRefused classfortooltip" title="' . dol_escape_htmltag($langs->trans('ObjectMustBeLocked', ucfirst($langs->transnoentities('The' . ucfirst($object->element))))) . '"><i class="fas fa-plus-circle"></i> ' . $langs->trans('New' . ucfirst($object->type)) . '</span>';
 			}
 

@@ -41,9 +41,9 @@ global $conf, $db, $langs, $user;
 saturne_load_langs();
 
 $rights = [
-    'sheets'   => !empty($user->rights->digiquali->sheet->read),
-    'controls' => !empty($user->rights->digiquali->control->read),
-    'surveys'  => !empty($user->rights->digiquali->survey->read),
+    'sheets'   => !empty($user->rights->digiquali->sheet->read) && digiquali_feature_enabled('sheet'),
+    'controls' => !empty($user->rights->digiquali->control->read) && digiquali_feature_enabled('control'),
+    'surveys'  => !empty($user->rights->digiquali->survey->read) && digiquali_feature_enabled('survey'),
 ];
 
 if (!$rights['sheets'] && !$rights['controls'] && !$rights['surveys']) {

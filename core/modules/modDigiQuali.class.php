@@ -890,6 +890,13 @@ class modDigiQuali extends DolibarrModules
 			'target'   => '',
 			'user'     => 0,
 		];
+
+		// The entries follow the features turned off in the Modules page, a Saturne older than it leaves them all
+		require_once __DIR__ . '/../../lib/digiquali_features.lib.php';
+		digiquali_load_feature_engine();
+		if (function_exists('saturne_feature_add_menu_conditions')) {
+			$this->menu = saturne_feature_add_menu_conditions('digiquali', $this->menu);
+		}
 	}
 
 	/**
@@ -971,6 +978,11 @@ class modDigiQuali extends DolibarrModules
 		require_once __DIR__ . '/../../lib/digiquali_answer.lib.php';
 		digiquali_recover_prov_directories(new Control($this->db));
 		digiquali_recover_prov_directories(new Survey($this->db));
+
+		// An entity already using DigiQuali keeps all its features, a new one starts with the essential ones
+		if (function_exists('saturne_feature_choose') && saturne_feature_choose('digiquali', getDolGlobalString('DIGIQUALI_VERSION') === '') < 0) {
+			return -1;
+		}
 
 		dolibarr_set_const($this->db, 'DIGIQUALI_VERSION', $this->version, 'chaine', 0, '', $conf->entity);
 		dolibarr_set_const($this->db, 'DIGIQUALI_DB_VERSION', $this->version, 'chaine', 0, '', $conf->entity);

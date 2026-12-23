@@ -21,10 +21,13 @@
  * \brief   Library functions for the DigiQuali PWA (frontend): navigation items + dashboard counters.
  */
 
+require_once __DIR__ . '/digiquali_features.lib.php';
+
 /**
  * Return the canonical list of PWA bottom nav items.
  *
- * Keys are stable slugs, array order is the display order in the bottom bar.
+ * Keys are stable slugs, array order is the display order in the bottom bar. The pages of the features turned off are left
+ * out.
  *
  * @return array<string,array{url:string,page:string,icon:string,label:string}>
  */
@@ -35,12 +38,16 @@ function digiquali_pwa_nav_get_items(): array
     // The folder is resolved through one of its files: dol_buildpath() falls back to the main root for a path it cannot find
     $urlBase = dirname(dol_buildpath('/digiquali/view/frontend/pwa_home.php', 1)) . '/';
 
-    return [
+    $navItems = [
         'home'     => ['url' => $urlBase . 'pwa_home.php?source=pwa',     'page' => 'pwa_home.php',     'icon' => 'fa-home',            'label' => ucfirst($langs->trans('Home'))],
         'sheets'   => ['url' => $urlBase . 'pwa_sheets.php?source=pwa',   'page' => 'pwa_sheets.php',   'icon' => 'fa-clipboard-list',  'label' => ucfirst($langs->trans('Sheets'))],
         'controls' => ['url' => $urlBase . 'pwa_controls.php?source=pwa', 'page' => 'pwa_controls.php', 'icon' => 'fa-clipboard-check', 'label' => ucfirst($langs->trans('Controls'))],
         'surveys'  => ['url' => $urlBase . 'pwa_surveys.php?source=pwa',  'page' => 'pwa_surveys.php',  'icon' => 'fa-list-ol',         'label' => ucfirst($langs->trans('Surveys'))],
     ];
+
+    return array_filter($navItems, function (array $navItem): bool {
+        return digiquali_feature_url_visible($navItem['url']);
+    });
 }
 
 /**
@@ -51,15 +58,21 @@ function digiquali_pwa_nav_get_items(): array
  * Controls and surveys open the mobile answer wizard rather than their back-office card,
  * which is not usable on a phone. Sheets are consultation only and keep their card.
  *
+ * The types of the features turned off are left out.
+ *
  * @return array<string,array{class:string,card:string,card_params:string,right:string,icon:string}>
  */
 function digiquali_pwa_get_object_types(): array
 {
-    return [
+    $objectTypes = [
         'sheets'   => ['class' => 'Sheet',   'card' => '/digiquali/view/sheet/sheet_card.php',       'card_params' => '',                     'right' => 'sheet',   'icon' => 'fa-clipboard-list'],
         'controls' => ['class' => 'Control', 'card' => '/digiquali/view/frontend/pwa_answer.php',    'card_params' => 'object_type=control',  'right' => 'control', 'icon' => 'fa-clipboard-check'],
         'surveys'  => ['class' => 'Survey',  'card' => '/digiquali/view/frontend/pwa_answer.php',    'card_params' => 'object_type=survey',   'right' => 'survey',  'icon' => 'fa-list-ol'],
     ];
+
+    return array_filter($objectTypes, function (array $objectType): bool {
+        return digiquali_feature_enabled($objectType['right']);
+    });
 }
 
 /**

@@ -24,6 +24,9 @@
 // Load Saturne libraries.
 dol_include_once('/saturne/lib/object.lib.php');
 
+// Load DigiQuali libraries
+require_once __DIR__ . '/digiquali_features.lib.php';
+
 /**
  * Prepare array of tabs for control.
  *
@@ -40,27 +43,26 @@ function control_prepare_head(Control $object): array
     $head[1][1] = $conf->browser->layout != 'phone' ? '<i class="fas fa-file-image pictofixedwidth"></i>' . $langs->trans('Medias') : '<i class="fas fa-file-image"></i>';
     $head[1][2] = 'medias';
 
-	// Initialize technical objects
-	$controlEquipment = new ControlEquipment($db);
+    // The badges of a tab turned off in the Modules page are not counted
+    if (digiquali_feature_enabled('controlequipment')) {
+        $controlEquipment      = new ControlEquipment($db);
+        $controlEquipmentArray = $controlEquipment->fetchFromParent($object->id);
+        $nbEquipment           = is_array($controlEquipmentArray) ? count($controlEquipmentArray) : 0;
 
-	$controlEquipmentArray = $controlEquipment->fetchFromParent($object->id);
-	if (is_array($controlEquipmentArray) && !empty($controlEquipmentArray)) {
-		$nbEquipment = count($controlEquipmentArray);
-	} else {
-		$nbEquipment = 0;
-	}
-
-	$head[2][0]  = dol_buildpath('/digiquali/view/control/control_equipment.php', 1) . '?id=' . $object->id;
-	$head[2][1]  = $conf->browser->layout != 'phone' ? '<i class="fas fa-toolbox pictofixedwidth"></i>' . $langs->trans('ControlEquipment') : '<i class="fas fa-toolbox"></i>';
-    $head[2][1] .= '<span class="badge marginleftonlyshort">' . $nbEquipment . '</span>';
-	$head[2][2]  = 'equipment';
+        $head[2][0]  = dol_buildpath('/digiquali/view/control/control_equipment.php', 1) . '?id=' . $object->id;
+        $head[2][1]  = $conf->browser->layout != 'phone' ? '<i class="fas fa-toolbox pictofixedwidth"></i>' . $langs->trans('ControlEquipment') : '<i class="fas fa-toolbox"></i>';
+        $head[2][1] .= '<span class="badge marginleftonlyshort">' . $nbEquipment . '</span>';
+        $head[2][2]  = 'equipment';
+    }
 
     // Action plan tab. Index 15 places it between the attendants tab (10) and the notes one (20),
     // saturne_object_prepare_head() sorting the tabs on their key
-    $head[15][0]  = dol_buildpath('/digiquali/view/control/control_actionplan.php', 1) . '?id=' . $object->id;
-    $head[15][1]  = $conf->browser->layout != 'phone' ? '<i class="fas fa-clipboard-list pictofixedwidth"></i>' . $langs->trans('ActionPlan') : '<i class="fas fa-clipboard-list"></i>';
-    $head[15][1] .= '<span class="badge marginleftonlyshort">' . digiquali_count_control_actions($object->id) . '</span>';
-    $head[15][2]  = 'actionplan';
+    if (digiquali_feature_enabled('actionplan')) {
+        $head[15][0]  = dol_buildpath('/digiquali/view/control/control_actionplan.php', 1) . '?id=' . $object->id;
+        $head[15][1]  = $conf->browser->layout != 'phone' ? '<i class="fas fa-clipboard-list pictofixedwidth"></i>' . $langs->trans('ActionPlan') : '<i class="fas fa-clipboard-list"></i>';
+        $head[15][1] .= '<span class="badge marginleftonlyshort">' . digiquali_count_control_actions($object->id) . '</span>';
+        $head[15][2]  = 'actionplan';
+    }
 
 	$moreparam['documentType']       = 'ControlDocument';
     $moreparam['attendantTableMode'] = 'simple';
@@ -407,7 +409,7 @@ function get_control_infos(CommonObject $linkedObject): array
     }
 
     // The control is created in the PWA, without going through the back office
-    if (getDolGlobalInt('DIGIQUALI_SHOW_ADD_CONTROL_BUTTON_ON_PUBLIC_INTERFACE') && $permissionToWriteControl) {
+    if (getDolGlobalInt('DIGIQUALI_SHOW_ADD_CONTROL_BUTTON_ON_PUBLIC_INTERFACE') && $permissionToWriteControl && digiquali_feature_url_visible('/digiquali/view/frontend/pwa_control_create.php')) {
         $createParameters = ['fromtype' => $linkedObject->element, 'fromid' => $linkedObject->id];
         // The next control starts from the last one: same sheet, project and tags
         if (!empty($lastControl)) {

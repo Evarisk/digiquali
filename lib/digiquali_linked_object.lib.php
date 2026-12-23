@@ -24,6 +24,7 @@
 
 dol_include_once('/saturne/lib/object.lib.php');
 dol_include_once('/saturne/lib/linked_object.lib.php');
+require_once __DIR__ . '/digiquali_features.lib.php';
 
 // Configuration constant prefix driving every link of the module.
 define('DIGIQUALI_LINKED_OBJECT_CONST_PREFIX', 'DIGIQUALI_SHEET_LINK_');
@@ -33,6 +34,9 @@ define('DIGIQUALI_LINKED_OBJECT_EXCLUDED_PREFIX', 'digiquali_');
 
 // Element types carrying the links on the DigiQuali side.
 define('DIGIQUALI_LINKED_OBJECT_ELEMENT_TYPES', 'digiquali_control,digiquali_survey');
+
+// Condition of the extrafields added to the linked objects, the one of their feature is appended to it.
+define('DIGIQUALI_LINKED_OBJECT_EXTRAFIELD_CONDITION', '$conf->digiquali->enabled');
 
 /**
  * Get the metadata of an object from its element link name
@@ -168,7 +172,7 @@ function digiquali_get_linked_object_extrafield_definitions(): array
             'alwayseditable' => 1,
             'list'           => 1,
             'langfile'       => 'digiquali@digiquali',
-            'enabled'        => '$conf->digiquali->enabled',
+            'enabled'        => DIGIQUALI_LINKED_OBJECT_EXTRAFIELD_CONDITION . digiquali_feature_condition('control'),
             'object_types'   => []
         ],
         [
@@ -186,7 +190,7 @@ function digiquali_get_linked_object_extrafield_definitions(): array
             'alwayseditable' => 1,
             'list'           => 1,
             'langfile'       => 'digiquali@digiquali',
-            'enabled'        => '$conf->digiquali->enabled',
+            'enabled'        => DIGIQUALI_LINKED_OBJECT_EXTRAFIELD_CONDITION . digiquali_feature_condition('control'),
             'object_types'   => []
         ],
         [
@@ -200,11 +204,43 @@ function digiquali_get_linked_object_extrafield_definitions(): array
             'alwayseditable' => 0,
             'list'           => 5,
             'langfile'       => 'digiquali@digiquali',
-            'enabled'        => '$conf->digiquali->enabled',
+            'enabled'        => DIGIQUALI_LINKED_OBJECT_EXTRAFIELD_CONDITION . digiquali_feature_condition('publichistory'),
             // A product managed without lots has its own public history, like a lot
             'object_types'   => ['productlot', 'product']
         ]
     ];
+}
+
+/**
+ * Give the extrafields already there the condition of their definition, so that they follow their feature
+ *
+ * Saturne adds the missing extrafields and leaves the others as they are: those of an entity older than the Modules page
+ * would stay on the cards once their feature is off. A condition changed by hand is kept.
+ *
+ * @return int Number of extrafields updated, -1 on error
+ */
+function digiquali_update_linked_object_extrafield_conditions(): int
+{
+    global $db;
+
+    $updated = 0;
+    foreach (digiquali_get_linked_object_extrafield_definitions() as $definition) {
+        $condition = $definition['enabled'];
+
+        $sql  = 'UPDATE ' . MAIN_DB_PREFIX . "extrafields SET enabled = '" . $db->escape($condition) . "'";
+        $sql .= " WHERE name = '" . $db->escape($definition['name']) . "' AND enabled <> '" . $db->escape($condition) . "'";
+        $sql .= " AND (enabled = '" . $db->escape(DIGIQUALI_LINKED_OBJECT_EXTRAFIELD_CONDITION) . "'";
+        $sql .= " OR enabled LIKE '" . $db->escape($db->escapeforlike(DIGIQUALI_LINKED_OBJECT_EXTRAFIELD_CONDITION . ' && !getDolGlobalInt(')) . "%')";
+
+        $resql = $db->query($sql);
+        if (!$resql) {
+            dol_syslog(__FUNCTION__ . ' ' . $db->lasterror(), LOG_ERR);
+            return -1;
+        }
+        $updated += $db->affected_rows($resql);
+    }
+
+    return $updated;
 }
 
 /**
@@ -308,6 +344,10 @@ function digiquali_sync_linked_objects(): array
             digiquali_get_managed_objects(),
             $enabledObjectTypes
         );
+    }
+
+    if (digiquali_update_linked_object_extrafield_conditions() < 0) {
+        $extraFieldReport['errors']++;
     }
 
     $registrationReport = ['tabs' => 0, 'hooks' => 0, 'errors' => 0];

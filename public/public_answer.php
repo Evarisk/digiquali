@@ -187,7 +187,7 @@ if (getDolGlobalInt('DIGIQUALI_ANSWER_PUBLIC_INTERFACE_USE_SIGNATORY')) {
 // Corrective actions carried by the answers. An action is a project task linked to the answer of a
 // question, exactly as on the control card. The public interface only opens that door when the option
 // says so, and only for a control attached to the project the actions are created into
-$publicInterfaceActions = getDolGlobalInt('DIGIQUALI_ANSWER_PUBLIC_INTERFACE_ADD_ACTION') && $object->id > 0 && $object->element == 'control' && isModEnabled('projet');
+$publicInterfaceActions = digiquali_feature_enabled('actionplan') && getDolGlobalInt('DIGIQUALI_ANSWER_PUBLIC_INTERFACE_ADD_ACTION') && $object->id > 0 && $object->element == 'control' && isModEnabled('projet');
 
 $task                            = null;
 $taskNextValue                   = '';

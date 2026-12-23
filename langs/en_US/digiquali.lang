@@ -1090,3 +1090,39 @@ QuickVerdictKoPrefilled                 = Not compliant: OK / KO questions answe
 ControlMediasAndComment                 = Photos, voice messages and comment
 ControlNotePlaceholder                  = Comment on the control
 ControlNoteSaved                        = Comment saved
+
+#
+# Modules page (digiquali_features.lib.php)
+#
+
+DigiqualiFeatureGroupControl                = Control
+DigiqualiFeatureGroupField                  = In the field
+DigiqualiFeatureGroupSteering               = Steer
+DigiqualiFeatureSheet                       = Models and questions
+DigiqualiFeatureSheetDescription            = Prepare the models of controls and surveys, with their questions and answers.
+DigiqualiFeatureSheetUsage                  = %s models
+DigiqualiFeatureControl                     = Controls
+DigiqualiFeatureControlDescription          = Control an equipment, a project or a customer, give the verdict and follow the date of the next control.
+DigiqualiFeatureControlUsage                = %s controls
+DigiqualiFeatureActionplan                  = Action plan
+DigiqualiFeatureActionplanDescription       = Create corrective actions from the answers of a control and follow their progress.
+DigiqualiFeatureActionplanUsage             = %s actions
+DigiqualiFeatureControlequipment            = Control equipment
+DigiqualiFeatureControlequipmentDescription = Note the instruments used during a control and watch their validity date.
+DigiqualiFeatureControlequipmentUsage       = %s instruments
+DigiqualiFeatureSurvey                      = Surveys
+DigiqualiFeatureSurveyDescription           = Collect answers online, one by one or by campaign, and follow their summary.
+DigiqualiFeatureSurveyUsage                 = %s surveys
+DigiqualiFeatureMobileapp                   = Mobile application
+DigiqualiFeatureMobileappDescription        = Create and fill in the controls and the surveys from a phone.
+DigiqualiFeaturePublichistory               = Public control interface
+DigiqualiFeaturePublichistoryDescription    = One page per product or lot, without login, with its status and its last controls.
+DigiqualiFeatureQrcodelabel                 = QR code labels
+DigiqualiFeatureQrcodelabelDescription      = Print, from the lists, labels leading to the public interface of each equipment.
+DigiqualiFeatureMapping                     = Process mapping
+DigiqualiFeatureMappingDescription          = Describe the processes, their activities and their risks, by standard (ISO 9001).
+DigiqualiFeatureMappingUsage                = %s processes
+DigiqualiFeatureMedialibrary                = Media library
+DigiqualiFeatureMedialibraryDescription     = Find and reuse all the photos and files of DigiQuali.
+DigiqualiFeatureDatatools                   = Import and export
+DigiqualiFeatureDatatoolsDescription        = Transfer the questions and the models from one instance to another.

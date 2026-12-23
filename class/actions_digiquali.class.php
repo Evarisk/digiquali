@@ -21,6 +21,8 @@
  * \brief   DigiQuali hook overload
  */
 
+require_once __DIR__ . '/../lib/digiquali_features.lib.php';
+
 /**
  * Class ActionsDigiquali
  */
@@ -112,6 +114,15 @@ class ActionsDigiquali
                     'label'     => 'QuestionGroup'
                 ]
             ];
+
+            // The page listing the types of tags shows the ones of the features left on. The types themselves are kept: the
+            // tags already set are read with them
+            if (preg_match('#/categories/index\.php$#', $_SERVER['PHP_SELF'])) {
+                $features = ['question' => 'sheet', 'sheet' => 'sheet', 'control' => 'control', 'survey' => 'survey', 'questiongroup' => 'sheet'];
+                $tags     = array_filter($tags, function (string $type) use ($features): bool {
+                    return digiquali_feature_enabled($features[$type]);
+                }, ARRAY_FILTER_USE_KEY);
+            }
             $this->results = $tags;
         }
 
@@ -154,7 +165,7 @@ class ActionsDigiquali
      */
     public function addHtmlHeader(array $parameters): int
     {
-        if (strpos($parameters['context'], 'categoryindex') !== false) {
+        if (strpos($parameters['context'], 'categoryindex') !== false && digiquali_feature_enabled('sheet')) {
             $resourcesRequired = [
                 'js'  => '/digiquali/js/digiquali.js'
             ];
@@ -167,7 +178,7 @@ class ActionsDigiquali
 
         // The public interface button of the banner (formDolBanner) and the quick control creator of the product card
         // (formObjectOptions) are styled by the DigiQuali stylesheet, which a native page does not load
-        if (preg_match('/\b(productcard|productlotcard)\b/', $parameters['context'])) {
+        if (preg_match('/\b(productcard|productlotcard)\b/', $parameters['context']) && digiquali_feature_enabled('control')) {
             dol_include_once('/saturne/lib/asset.lib.php');
 
             $this->resprints = '<!-- Includes CSS added by module digiquali -->';
@@ -185,7 +196,7 @@ class ActionsDigiquali
      */
     public function hookSetManifest(array $parameters): int
     {
-        if (strpos($_SERVER['PHP_SELF'], 'digiquali') !== false) {
+        if (strpos($_SERVER['PHP_SELF'], 'digiquali') !== false && digiquali_feature_enabled('mobileapp')) {
             $this->resprints = dol_buildpath('/digiquali/manifest.json.php', 1);
             return 1; // or return 1 to replace standard code
         }
@@ -319,12 +330,12 @@ class ActionsDigiquali
 
         // The extrafield only reserves the row, the link is computed. On a product, only once the module has added it
         // (reactivation or link setup), the first display creating the short URL
-        if (preg_match('/\bproductlotcard\b|\bproductcard\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
+        if (digiquali_feature_enabled('publichistory') && preg_match('/\bproductlotcard\b|\bproductcard\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
             $object->array_options['options_control_history_link'] = $this->getPublicControlHistoryLink($object);
         }
 
         // On the view of the product card only: the creation and edit forms call this hook too
-        if (preg_match('/\bproductcard\b/', $parameters['context']) && $object->element == 'product' && $object->id > 0 && !in_array($action, ['create', 'edit'], true)) {
+        if (digiquali_feature_enabled('control') && preg_match('/\bproductcard\b/', $parameters['context']) && $object->element == 'product' && $object->id > 0 && !in_array($action, ['create', 'edit'], true)) {
             $this->resprints = $this->getQuickControlCreator($object, 'product', $objectsMetadata['product'] ?? []);
         }
 
@@ -347,7 +358,7 @@ class ActionsDigiquali
         $this->resprints = '';
 
         // A button next to the reference opens the public interface, the objects that have one carrying its extrafield
-        if ($object instanceof CommonObject && $object->id > 0 && preg_match('/\b(productcard|productlotcard)\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
+        if (digiquali_feature_enabled('publichistory') && $object instanceof CommonObject && $object->id > 0 && preg_match('/\b(productcard|productlotcard)\b/', $parameters['context']) && isset($extrafields->attributes[$object->table_element]['label']['control_history_link'])) {
             $langs->load('digiquali@digiquali');
 
             // On a line of its own under the reference, after what the card already stacks there (the label of a product)
@@ -1190,6 +1201,10 @@ class ActionsDigiquali
     {
         global $extrafields;
 
+        if (!digiquali_feature_enabled('publichistory')) {
+            return 0;
+        }
+
         $listedObject = null;
         if (strpos($parameters['context'], 'product_lotlist') !== false) {
             $listedObject = $parameters['object'];
@@ -1322,6 +1337,12 @@ class ActionsDigiquali
                     'picto'        => 'fontawesome_fa-marker_fas_#d35968'
                 ]
             ];
+            if (!digiquali_feature_enabled('control')) {
+                unset($types['ControlDocument']);
+            }
+            if (!digiquali_feature_enabled('survey')) {
+                unset($types['SurveyDocument']);
+            }
             $this->results = $types;
         }
 
@@ -1412,6 +1433,24 @@ class ActionsDigiquali
                     'code'        => 'DIGIQUALI_SHOW_PARENT_LINKED_OBJECT_ON_PUBLIC_INTERFACE',
                 ]
             ];
+
+            // The settings of the features turned off are left out, their values are kept
+            if (!digiquali_feature_enabled('controlequipment')) {
+                unset($constArray['digiquali']['LockControlOutdatedEquipment']);
+            }
+            if (!digiquali_feature_enabled('publichistory')) {
+                $constArray['digiquali'] = array_diff_key($constArray['digiquali'], array_flip([
+                    'EnablePublicControlHistory',
+                    'ShowQcFrequencyPublicInterface',
+                    'ShowLastControlFirstOnPublicHistory',
+                    'ShowPendingControlsOnPublicHistory',
+                    'ShowAddControlButtonOnPublicInterface',
+                    'ShowParentLinkedObjectOnPublicInterface',
+                ]));
+            } elseif (!digiquali_feature_enabled('mobileapp')) {
+                // The control is created in the mobile app
+                unset($constArray['digiquali']['ShowAddControlButtonOnPublicInterface']);
+            }
             $this->results = $constArray;
 
             return 1; // or return 1 to replace standard code
@@ -1968,7 +2007,7 @@ class ActionsDigiquali
             $searchEntries = [];
             $objects       = ['question' => 'question', 'sheet' => 'list', 'control' => 'tasks', 'survey' => 'marker'];
             foreach ($objects as $objectName => $picto) {
-                if ($user->hasRight('digiquali', $objectName, 'read')) {
+                if ($user->hasRight('digiquali', $objectName, 'read') && digiquali_feature_enabled($objectName == 'question' ? 'sheet' : $objectName)) {
                     $position += 10;
                     $searchEntries['searchinto' . $objectName] = [
                         'position' => $moduleNum . sprintf('%02d', $position),
@@ -2124,8 +2163,8 @@ class ActionsDigiquali
     /**
      * Get the registry entry of the object listed in a hook context, when it can get QR code labels
      *
-     * Product lots always can, other objects once DigiQuali may control them (DIGIQUALI_SHEET_LINK_<TYPE>). Contexts are
-     * compared whole: a substring test would take supplierinvoicelist for invoicelist
+     * Product lots always can, other objects once DigiQuali may control them (DIGIQUALI_SHEET_LINK_<TYPE>), while the entity
+     * has the labels. Contexts are compared whole: a substring test would take supplierinvoicelist for invoicelist
      *
      * @param  string               $context Hook context, contexts joined by ":"
      * @return array<string, mixed>          Registry entry of the object, empty if none
@@ -2133,6 +2172,10 @@ class ActionsDigiquali
      */
     protected function getQRCodeObjectMetadata(string $context): array
     {
+        if (!digiquali_feature_enabled('qrcodelabel')) {
+            return [];
+        }
+
         require_once __DIR__ . '/../lib/digiquali_linked_object.lib.php';
 
         $contexts     = explode(':', $context);

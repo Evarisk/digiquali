@@ -88,6 +88,7 @@ class digiqualiwidget1 extends ModeleBoxes
 		global $user, $langs;
 
 		dol_include_once('/saturne/lib/saturne_functions.lib.php');
+		require_once __DIR__ . '/../../lib/digiquali_features.lib.php';
 
 		// Translations
 		saturne_load_langs(["boxes"]);
@@ -99,7 +100,7 @@ class digiqualiwidget1 extends ModeleBoxes
 		$this->param = $param;
 
 		$this->enabled = 1;         								 // Condition when module is enabled or not
-		$this->hidden = ! ($user->hasRight('digiquali', 'control', 'read'));   // Condition when module is visible by user (test on permission)
+		$this->hidden = ! ($user->hasRight('digiquali', 'control', 'read') && digiquali_feature_enabled('control'));   // Condition when module is visible by user (test on permission)
 	}
 
 	/**

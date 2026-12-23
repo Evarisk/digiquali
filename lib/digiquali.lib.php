@@ -34,9 +34,10 @@ function digiquali_admin_prepare_head(): array
     // Load translation files required by the page.
     saturne_load_langs();
 
-    // Initialize values.
-    $h    = 0;
-    $head = [];
+    // Initialize values: the Modules tab first, missing with a Saturne older than it. The tabs of the features turned off
+    // there are removed by Saturne (completeTabsHead)
+    $head = function_exists('saturne_feature_admin_head') ? saturne_feature_admin_head('DigiQuali') : [];
+    $h    = count($head);
 
     $head[$h][0] = dol_buildpath('digiquali/admin/question.php', 1);
     $head[$h][1] = $conf->browser->layout == 'classic' ? '<i class="fas fa-question pictofixedwidth"></i>' . $langs->trans('Question') : '<i class="fas fa-question"></i>';

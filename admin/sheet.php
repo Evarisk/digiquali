@@ -300,51 +300,53 @@ require_once dol_buildpath('/saturne/core/tpl/admin/object/linked_object_view.tp
 
 // Default sheet of the controls of each enabled type of object: the quick verdict of the public control page uses it
 // when the object has no default sheet of its own (QcDefaultSheet extrafield)
-print load_fiche_titre($langs->trans('DefaultControlSheets'), '', '', 0, 'defaultControlSheets');
+if (digiquali_feature_enabled('control')) {
+    print load_fiche_titre($langs->trans('DefaultControlSheets'), '', '', 0, 'defaultControlSheets');
 
-print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
-print '<input type="hidden" name="token" value="' . newToken() . '">';
-print '<input type="hidden" name="action" value="set_default_control_sheets">';
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="set_default_control_sheets">';
 
-print '<table class="noborder centpercent">';
-print '<tr class="liste_titre">';
-print '<td>' . $langs->trans('Element') . '</td>';
-print '<td>' . $form->textwithpicto($langs->trans('DefaultControlSheet'), $langs->trans('DefaultControlSheetDescription')) . '</td>';
-print '</tr>';
-
-foreach ($enabledObjectTypes as $objectType) {
-    if (!isset($linkableObjects[$objectType])) {
-        continue;
-    }
-
-    $sheetOptions = [];
-    foreach (digiquali_get_controllable_sheets($objectType) as $controllableSheet) {
-        $sheetOptions[$controllableSheet->id] = $controllableSheet->ref . ' - ' . $controllableSheet->label;
-    }
-
-    print '<tr class="oddeven">';
-    print '<td>' . img_picto('', $linkableObjects[$objectType]['picto'], 'class="pictofixedwidth"') . $langs->trans($linkableObjects[$objectType]['langs']) . '</td>';
-    print '<td>';
-    if (empty($sheetOptions)) {
-        print '<span class="opacitymedium">' . $langs->trans('NoControllableSheet') . '</span>';
-    } else {
-        print $form->selectarray('default_control_sheet_' . $objectType, $sheetOptions, getDolGlobalInt(digiquali_get_default_control_sheet_const_name($objectType)), 1, 0, 0, '', 0, 0, $permissiontowrite ? 0 : 1, '', 'minwidth300 maxwidth500');
-    }
-    print '</td>';
+    print '<table class="noborder centpercent">';
+    print '<tr class="liste_titre">';
+    print '<td>' . $langs->trans('Element') . '</td>';
+    print '<td>' . $form->textwithpicto($langs->trans('DefaultControlSheet'), $langs->trans('DefaultControlSheetDescription')) . '</td>';
     print '</tr>';
+
+    foreach ($enabledObjectTypes as $objectType) {
+        if (!isset($linkableObjects[$objectType])) {
+            continue;
+        }
+
+        $sheetOptions = [];
+        foreach (digiquali_get_controllable_sheets($objectType) as $controllableSheet) {
+            $sheetOptions[$controllableSheet->id] = $controllableSheet->ref . ' - ' . $controllableSheet->label;
+        }
+
+        print '<tr class="oddeven">';
+        print '<td>' . img_picto('', $linkableObjects[$objectType]['picto'], 'class="pictofixedwidth"') . $langs->trans($linkableObjects[$objectType]['langs']) . '</td>';
+        print '<td>';
+        if (empty($sheetOptions)) {
+            print '<span class="opacitymedium">' . $langs->trans('NoControllableSheet') . '</span>';
+        } else {
+            print $form->selectarray('default_control_sheet_' . $objectType, $sheetOptions, getDolGlobalInt(digiquali_get_default_control_sheet_const_name($objectType)), 1, 0, 0, '', 0, 0, $permissiontowrite ? 0 : 1, '', 'minwidth300 maxwidth500');
+        }
+        print '</td>';
+        print '</tr>';
+    }
+
+    if (empty($enabledObjectTypes)) {
+        print '<tr class="oddeven"><td colspan="2"><span class="opacitymedium">' . $langs->trans('NoLinkableElementEnabled') . '</span></td></tr>';
+    }
+
+    print '</table>';
+
+    if ($permissiontowrite && !empty($enabledObjectTypes)) {
+        print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
+    }
+
+    print '</form>';
 }
-
-if (empty($enabledObjectTypes)) {
-    print '<tr class="oddeven"><td colspan="2"><span class="opacitymedium">' . $langs->trans('NoLinkableElementEnabled') . '</span></td></tr>';
-}
-
-print '</table>';
-
-if ($permissiontowrite && !empty($enabledObjectTypes)) {
-    print '<div class="center"><input type="submit" class="button button-save" value="' . $langs->trans('Save') . '"></div>';
-}
-
-print '</form>';
 
 // Generate categories.
 print load_fiche_titre($langs->trans('SheetCategories'), '', '', 0, 'sheetCategories');
