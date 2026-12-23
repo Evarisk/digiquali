@@ -157,6 +157,9 @@ $constArray['digiquali'] = [
         'code'        => 'DIGIQUALI_CONTROL_MANAGE_ACTIONS_ON_LOCKED_CONTROL'
     ]
 ];
+if (!digiquali_feature_enabled('actionplan')) {
+    unset($constArray['digiquali']['ManageControlActionsOnLockedControl']);
+}
 require dol_buildpath('/saturne/core/tpl/admin/object/object_const_view.tpl.php');
 
 /*

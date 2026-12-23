@@ -49,14 +49,21 @@ class DigiqualiDashboard
      */
     public function load_dashboard(): array
     {
-        require_once __DIR__ . '/control.class.php';
-        require_once __DIR__ . '/survey.class.php';
+        require_once __DIR__ . '/../lib/digiquali_features.lib.php';
 
-        $control = new Control($this->db);
-        $survey  = new Survey($this->db);
+        $array = [];
+        if (digiquali_feature_enabled('control')) {
+            require_once __DIR__ . '/control.class.php';
 
-        $array['control'] = $control->load_dashboard();
-        $array['survey']  = $survey->load_dashboard();
+            $control          = new Control($this->db);
+            $array['control'] = $control->load_dashboard();
+        }
+        if (digiquali_feature_enabled('survey')) {
+            require_once __DIR__ . '/survey.class.php';
+
+            $survey          = new Survey($this->db);
+            $array['survey'] = $survey->load_dashboard();
+        }
 
         return $array;
     }

@@ -27,6 +27,9 @@
 require_once DOL_DOCUMENT_ROOT . '/core/lib/date.lib.php';
 require_once DOL_DOCUMENT_ROOT . '/core/triggers/dolibarrtriggers.class.php';
 
+// Load DigiQuali libraries
+require_once __DIR__ . '/../../lib/digiquali_features.lib.php';
+
 /**
  * Class of triggers for DigiQuali module
  */
@@ -188,7 +191,8 @@ class InterfaceDigiQualiTriggers extends DolibarrTriggers
                 break;
 
             case 'CONTROL_CREATE' :
-                if (isModEnabled('projet') && !empty($object->projectid)) {
+                // The task holding the actions of the control, for an entity that has the action plan
+                if (isModEnabled('projet') && !empty($object->projectid) && digiquali_feature_enabled('actionplan')) {
                     require_once DOL_DOCUMENT_ROOT . '/projet/class/task.class.php';
 
                     $taskAddon = !empty($conf->global->PROJECT_TASK_ADDON) ? $conf->global->PROJECT_TASK_ADDON : 'mod_task_simple';

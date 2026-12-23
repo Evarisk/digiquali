@@ -160,6 +160,9 @@ $constArray['digiquali'] = [
         'code'        => 'DIGIQUALI_ANSWER_PUBLIC_INTERFACE_ADD_ACTION',
     ]
 ];
+if (!digiquali_feature_enabled('actionplan')) {
+    unset($constArray['digiquali']['AnswerPublicInterfaceAddAction']);
+}
 require dol_buildpath('/saturne/core/tpl/admin/object/object_const_view.tpl.php');
 
 // Page end

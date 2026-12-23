@@ -100,7 +100,9 @@ if (!$sortorder) {
 $excludeFields      = [];
 
 $object->fields['question_type'] = ['label' => 'QuestionType', 'enabled' => 1, 'position' => 150,  'visible' => -1, 'csslist' => 'center', 'disablesort' => 1];
-$object->fields['tasks']         = ['label' => 'Tasks', 'enabled' => 1, 'position' => 160,  'visible' => -1, 'csslist' => 'center', 'disablesort' => 1];
+if (digiquali_feature_enabled('actionplan')) {
+    $object->fields['tasks'] = ['label' => 'Tasks', 'enabled' => 1, 'position' => 160,  'visible' => -1, 'csslist' => 'center', 'disablesort' => 1];
+}
 
 $excludeFields = array_merge($excludeFields, ['question_type', 'tasks']);
 

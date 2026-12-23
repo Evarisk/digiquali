@@ -174,10 +174,11 @@ $externals    = [];
 
 // Quick verdict: the big OK / KO buttons, for a logged in user allowed to control, once the object has a default sheet
 // (its own, else the one of its type in the sheet setup). The creation page finds the object from its link name. The
-// photos, the voice messages and the comment are given on the answer screen the control opens on
+// photos, the voice messages and the comment are given on the answer screen the control opens on. These screens are the
+// ones of the mobile app: no button without it
 $quickVerdictSheet    = null;
 $quickVerdictFromType = $linkableElement['link_name'] ?? '';
-if ($linkableElementType !== '' && $quickVerdictFromType !== '' && $user->hasRight('digiquali', 'control', 'write')) {
+if ($linkableElementType !== '' && $quickVerdictFromType !== '' && $user->hasRight('digiquali', 'control', 'write') && digiquali_feature_url_visible('/digiquali/view/frontend/pwa_control_create.php')) {
     $quickVerdictSheet = digiquali_get_default_control_sheet($linkedObject, $linkableElementType);
 }
 

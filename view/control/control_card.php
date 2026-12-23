@@ -140,9 +140,11 @@ $permissiontodelete     = $user->hasRight('digiquali', 'control', 'delete') || (
 $permissiontosetverdict = $user->hasRight('digiquali', 'control', 'setverdict');
 
 // Permissions for tasks management, the corrective actions being project tasks. A control whose content
-// is read-only keeps its action plan visible but no longer editable, unless the setting reopens it
-$canManageControlActions         = digiquali_can_manage_control_actions($object);
-$permissionToReadTask            = $user->hasRight('project', 'lire') || $user->hasRight('project', 'all', 'lire');
+// is read-only keeps its action plan visible but no longer editable, unless the setting reopens it. Without the action
+// plan, turned off in the Modules page, the answers carry no action
+$hasActionPlan                   = digiquali_feature_enabled('actionplan');
+$canManageControlActions         = $hasActionPlan && digiquali_can_manage_control_actions($object);
+$permissionToReadTask            = $hasActionPlan && ($user->hasRight('project', 'lire') || $user->hasRight('project', 'all', 'lire'));
 $permissionToAddTask             = $canManageControlActions && ($user->hasRight('project', 'creer') || $user->hasRight('project', 'all', 'creer'));
 $permissionToDeleteTask          = $canManageControlActions && ($user->hasRight('project', 'supprimer') || $user->hasRight('project', 'all', 'supprimer'));
 $permissionToManageTaskTimeSpent = $canManageControlActions && $user->hasRight('project', 'time');
@@ -474,7 +476,7 @@ if ($action == 'create') {
         $object->fields['projectid']['type']           = 'integer:Project:projet/class/project.class.php';
         $object->fields['projectid']['label']          = img_picto('', 'fontawesome_fa-project-diagram_fas_#6c6aa8_2em', 'class="pictofixedwidth"');
         $object->fields['projectid']['picto']          = '';
-    } else {
+    } elseif ($hasActionPlan) {
         // The project of the control holds its action plan: not to be mistaken for a project controlled, chosen below
         $object->fields['projectid']['label'] = 'ControlActionPlanProject';
     }
@@ -675,6 +677,9 @@ if ($object->id > 0 && (empty($action) || ($action != 'create'))) {
             ['type' => 'checkbox', 'name' => 'clone_photos',             'label' => $langs->trans('ClonePhotos'),            'value' => 1],
             ['type' => 'checkbox', 'name' => 'clone_control_equipments', 'label' => $langs->trans('CloneControlEquipments'), 'value' => 1]
         ];
+        if (!digiquali_feature_enabled('controlequipment')) {
+            array_pop($formQuestionClone);
+        }
 
         $formConfirm .= $form->formconfirm($_SERVER['PHP_SELF'] . '?id=' . $object->id, $langs->trans('CloneObject', $langs->transnoentities('The' . ucfirst($object->element))), $langs->trans('ConfirmCloneObject', $langs->transnoentities('The' . ucfirst($object->element)), $object->ref), 'confirm_clone', $formQuestionClone, 'yes', 'actionButtonClone', 420, 600);
     }

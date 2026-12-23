@@ -27,6 +27,9 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/ticket.lib.php';
 // Load Saturne libraries.
 dol_include_once('/saturne/class/saturneobject.class.php');
 
+// Load DigiQuali libraries
+require_once __DIR__ . '/../lib/digiquali_features.lib.php';
+
 /**
  * Class for Control.
  */
@@ -792,14 +795,15 @@ class Control extends SaturneObject
      * Is one of the equipments used by the control past its expiry date?
      *
      * Only checked when DIGIQUALI_LOCK_CONTROL_OUTDATED_EQUIPMENT is enabled : the control can then be
-     * neither validated nor locked.
+     * neither validated nor locked. Without the equipments, turned off in the Modules page, nobody could
+     * replace the outdated one : it no longer blocks the control.
      *
      * @return bool True if an equipment is outdated
      * @throws Exception
      */
     public function hasOutdatedEquipment(): bool
     {
-        if (!getDolGlobalInt('DIGIQUALI_LOCK_CONTROL_OUTDATED_EQUIPMENT')) {
+        if (!getDolGlobalInt('DIGIQUALI_LOCK_CONTROL_OUTDATED_EQUIPMENT') || !digiquali_feature_enabled('controlequipment')) {
             return false;
         }
 
