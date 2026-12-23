@@ -23,68 +23,70 @@
 
 /**
  * The following vars must be defined:
- * Global     : $langs, $user
+ * Global     : $db, $langs, $user
  * Parameters : $action
- * Objects    : $riskAssessment
+ * Objects    : $object (process shown on the page), $riskAssessment
  */
 
 // Permission
-$permissionToAddRiskAssessment    = $user->hasRight($riskAssessment->module, $riskAssessment->element, 'read');
-$permissionToDeleteRiskAssessment = $user->hasRight($riskAssessment->module, $riskAssessment->element, 'write');
+$permissionToReadRiskAssessment   = $user->hasRight($riskAssessment->module, $riskAssessment->element, 'read');
+$permissionToAddRiskAssessment    = $user->hasRight($riskAssessment->module, $riskAssessment->element, 'write');
+$permissionToDeleteRiskAssessment = $user->hasRight($riskAssessment->module, $riskAssessment->element, 'delete');
 
 // Risk assessment action
 if ($action == 'create_riskassessment' && !empty($permissionToAddRiskAssessment)) {
     $data = json_decode(file_get_contents('php://input'), true);
 
-    $sourceId = !empty($data['source_id']) ? (int) $data['source_id'] : 0;
+    $sourceId         = !empty($data['source_id']) ? (int) $data['source_id'] : 0;
+    $assessedActivity = new Activity($db);
 
-    $riskAssessment->comment                              = $data['comment'];
-    $riskAssessment->gravity_percentage                   = $data['gravity_percentage'];
-    $riskAssessment->frequency_percentage                 = $data['frequency_percentage'];
-    $riskAssessment->control_percentage                   = $data['control_percentage'];
-    $riskAssessment->{'fk_' . $data['fk_object_element']} = $data['fk_object_id'];
+    if ($assessedActivity->fetchFromElement((int) ($data['fk_object_id'] ?? 0), (int) $object->id) > 0) {
+        $riskAssessment->comment              = $data['comment'];
+        $riskAssessment->gravity_percentage   = $data['gravity_percentage'];
+        $riskAssessment->frequency_percentage = $data['frequency_percentage'];
+        $riskAssessment->control_percentage   = $data['control_percentage'];
+        $riskAssessment->fk_activity          = $assessedActivity->id;
 
-    // Re-evaluation: the new assessment continues the source line, then the source is archived
-    $sourceRiskAssessment = null;
-    if ($sourceId > 0) {
+        // Re-evaluation: the new assessment continues the source line of the same activity, then the source is archived
         $sourceRiskAssessment = new Digiquali\RiskAssessment($db);
-        if ($sourceRiskAssessment->fetch($sourceId) > 0) {
+        $isReevaluation       = $sourceRiskAssessment->fetchFromElement($sourceId, (int) $object->id) > 0 && $sourceRiskAssessment->fk_activity == $assessedActivity->id;
+        if ($isReevaluation) {
             $riskAssessment->fk_parent = $sourceRiskAssessment->getRootId();
         }
-    }
 
-    if ($riskAssessment->create($user) > 0 && $sourceRiskAssessment !== null && $sourceRiskAssessment->id > 0) {
-        $sourceRiskAssessment->setArchived($user);
+        if ($riskAssessment->create($user) > 0 && $isReevaluation) {
+            $sourceRiskAssessment->setArchived($user);
+        }
+        // @todo manage error
     }
-    // @todo manage error
 }
 
-if ($action == 'fetch_riskassessment') {
+if ($action == 'fetch_riskassessment' && !empty($permissionToReadRiskAssessment)) {
     $data = json_decode(file_get_contents('php://input'), true);
 
-    $riskAssessment->fetch($data['from_id']);
+    $riskAssessment->fetchFromElement((int) ($data['from_id'] ?? 0), (int) $object->id);
     // @todo manage error
 }
 
 if ($action == 'update_riskassessment' && !empty($permissionToAddRiskAssessment)) {
     $data = json_decode(file_get_contents('php://input'), true);
-    $riskAssessment->fetch($data['object_id']);
+    if ($riskAssessment->fetchFromElement((int) ($data['object_id'] ?? 0), (int) $object->id) > 0) {
+        $riskAssessment->comment              = $data['comment'];
+        $riskAssessment->gravity_percentage   = $data['gravity_percentage'];
+        $riskAssessment->frequency_percentage = $data['frequency_percentage'];
+        $riskAssessment->control_percentage   = $data['control_percentage'];
 
-    $riskAssessment->comment              = $data['comment'];
-    $riskAssessment->gravity_percentage   = $data['gravity_percentage'];
-    $riskAssessment->frequency_percentage = $data['frequency_percentage'];
-    $riskAssessment->control_percentage   = $data['control_percentage'];
-
-    $riskAssessment->update($user);
-    // @todo manage error
+        $riskAssessment->update($user);
+        // @todo manage error
+    }
 }
 
 if ($action == 'delete_riskassessment' && !empty($permissionToDeleteRiskAssessment)) {
     $data = json_decode(file_get_contents('php://input'), true);
-    $riskAssessment->fetch($data['object_id']);
-
-    $riskAssessment->delete($user);
-    // @todo manage error
+    if ($riskAssessment->fetchFromElement((int) ($data['object_id'] ?? 0), (int) $object->id) > 0) {
+        $riskAssessment->delete($user);
+        // @todo manage error
+    }
 }
 
 require_once __DIR__ . '/digiquali_riskassessment_task_actions.tpl.php';
