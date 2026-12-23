@@ -131,7 +131,13 @@ if (in_array($action, ['toggle_link', 'toggle_all_links', 'clean_unused_links'])
     } elseif ($action == 'toggle_all_links') {
         $value = GETPOSTINT('value');
 
-        foreach (array_keys(digiquali_get_linkable_objects()) as $objectType) {
+        // The objects of a feature turned off are not in the list: they keep their choice
+        $linkableObjects = digiquali_get_linkable_objects();
+        if (function_exists('saturne_filter_offered_linkable_objects')) {
+            $linkableObjects = saturne_filter_offered_linkable_objects($linkableObjects);
+        }
+
+        foreach (array_keys($linkableObjects) as $objectType) {
             $constName = DIGIQUALI_LINKED_OBJECT_CONST_PREFIX . strtoupper($objectType);
             dolibarr_set_const($db, $constName, $value, 'integer', 0, '', $conf->entity);
         }
